@@ -18,6 +18,8 @@ import {
   FileText
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { resolveBlendPreviewImage } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const CustomBlendsSection: React.FC = () => {
   const { addToRFQ, products, setActiveModal } = useApp();
@@ -414,19 +416,27 @@ export const CustomBlendsSection: React.FC = () => {
             </div>
 
             {/* Formulation Summary Card */}
-            <div className="lg:col-span-4 bg-[#f9fbf7] rounded-2xl p-6 border border-[#e3ede0] flex flex-col justify-between shadow-xs">
+            <div className="lg:col-span-4 bg-[#f9fbf7] rounded-2xl p-5 sm:p-6 border border-[#e3ede0] flex flex-col justify-between shadow-xs">
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-bold text-[#2a6e3a] uppercase tracking-wider">
-                    Engineered Specification
-                  </span>
-                  <span className="bg-[#e8f3e2] text-[#1b4d27] text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-[#cbe1c3]">
-                    Client Configured
-                  </span>
+                {/* Live Realistic Feedstock Visual Preview */}
+                <div className="relative h-36 rounded-xl overflow-hidden bg-[#132c19] mb-4 border border-[#dce7d7]">
+                  <ResilientImage
+                    src={resolveBlendPreviewImage(particleSize, applicationArea)}
+                    alt={`Custom biomass blend preview for ${applicationArea}`}
+                    className="w-full h-full object-cover transition-all duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b1c10]/85 via-[#0b1c10]/25 to-transparent" />
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-semibold text-[#f5c869] block">
+                        Engineered Specification · Client Configured
+                      </span>
+                      <h4 className="font-heading text-base font-bold text-white leading-tight">
+                        Custom Blend Specimen
+                      </h4>
+                    </div>
+                  </div>
                 </div>
-                <h4 className="font-heading text-lg font-bold text-[#1b4d27] mb-4">
-                  Custom Blend Specification
-                </h4>
 
                 <div className="space-y-2.5 text-xs">
                   <div className="flex justify-between items-center border-b border-gray-200/60 pb-1.5">

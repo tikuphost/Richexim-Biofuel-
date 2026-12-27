@@ -242,6 +242,8 @@ export interface SiteHeroSlide {
   highlight: string;
   ctaText: string;
   secondaryText: string;
+  imageUrl?: string;
+  chapterLabel?: string;
 }
 
 export interface SiteCompanyInfo {

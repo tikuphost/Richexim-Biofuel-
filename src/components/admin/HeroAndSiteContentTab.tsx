@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SiteHeroSlide } from '../../types';
+import { CURATED_PORTAL_MEDIA, PUBLIC_IMAGE_PATHS, resolveHeroSlideImage } from '../../utils/mediaAssets';
 
 interface NormalizedSlide extends SiteHeroSlide {
   id: string;
@@ -58,30 +59,36 @@ export const HeroAndSiteContentTab: React.FC = () => {
   const defaultSlides: NormalizedSlide[] = [
     {
       id: 'slide-1',
-      badge: 'Powering Industries with Sustainable Energy',
-      title: 'Industrial Biomass & Green Bio-Fuels',
-      sub: 'Manufacturers, Processors, Suppliers & Exporters of High-Calorific Clean Energy Alternatives.',
-      highlight: 'Replace Indonesian thermal coal cleanly with 4,200 – 8,000 kcal/kg energy density and zero sulfur emissions.',
+      chapterLabel: 'Global Biomass Export',
+      badge: 'ISO 9001 & 14001 Certified · Direct Port Dispatch',
+      title: 'Industrial Biomass & Clean Bio-Fuels for Global Industry',
+      sub: 'Direct manufacturers, processors, and maritime exporters of laboratory-audited solid biofuels engineered to replace thermal coal.',
+      highlight: '4,200–8,000 kcal/kg verified calorific density · Zero sulfur emissions · FCL & chartered breakbulk dispatch from JNPT & Cochin.',
       ctaText: 'Build Proforma RFQ',
-      secondaryText: 'Explore Commodity Catalog'
+      secondaryText: 'Explore Commodity Catalog',
+      imageUrl: PUBLIC_IMAGE_PATHS.heroExportPort
     },
     {
       id: 'slide-2',
-      badge: 'Tailored Combustion Engineering',
-      title: 'Customized Biomass Fuel Blends',
-      sub: 'Calibrated formulations engineered specifically for your boiler combustion parameters.',
-      highlight: 'Optimized for FBC, AFBC, CFBC, Stoker & Rotary Kilns. High ash fusion temperature (>1280°C) prevents bed clinkering.',
+      chapterLabel: 'Boiler Fuel Blends',
+      badge: 'ASTM D5865 Lab Audited · Anti-Clinker Formulations',
+      title: 'Engineered Biomass Fuel Blends Calibrated to Your Boiler',
+      sub: 'Stoichiometric multi-source solid fuel formulations matched to your combustion grate, pneumatic feed, and emission ceilings.',
+      highlight: 'Calibrated for FBC, AFBC, CFBC, Stoker & Rotary Kilns · Ash fusion temperature > 1,280°C prevents slagging & downtime.',
       ctaText: 'Formulate Custom Blend',
-      secondaryText: 'View Boiler Specs'
+      secondaryText: 'Inspect Boiler Specs',
+      imageUrl: PUBLIC_IMAGE_PATHS.woodPelletsBriquettes
     },
     {
       id: 'slide-3',
-      badge: 'Metallurgical & Filtration Grade',
-      title: 'Coconut Charcoal & Activated Carbon',
-      sub: '7,500 – 8,000 kcal/kg Smokeless Briquettes & Steam-Activated Adsorption Media.',
-      highlight: 'Supplying 25,000 MT foundry chips for automotive castings and iodine 1,150+ PAC for water & sugar refining.',
-      ctaText: 'Inspect Technical Specs',
-      secondaryText: 'Request Bulk Sample'
+      chapterLabel: 'Charcoal & Carbon',
+      badge: 'Metallurgical & Filtration Grade · 65,500 MT Annual Capacity',
+      title: 'Coconut Shell Charcoal & Steam-Activated Carbon Media',
+      sub: 'Smokeless 7,500–8,000 kcal/kg briquettes, foundry recarburizer chips, and high-iodine PAC/GAC adsorption media.',
+      highlight: '25,000 MT/yr foundry chips for automotive iron castings · Iodine 1,150+ mg/g PAC & GAC for water, sugar & vapor purification.',
+      ctaText: 'Inspect Lab Standards',
+      secondaryText: 'Request Bulk Sample',
+      imageUrl: PUBLIC_IMAGE_PATHS.coconutCharcoal
     }
   ];
 
@@ -362,6 +369,45 @@ export const HeroAndSiteContentTab: React.FC = () => {
                     onChange={(e) => handleUpdateSlide(slide.id, 'secondaryText', e.target.value)}
                     className="w-full p-2 bg-white rounded-lg border border-gray-300 focus:outline-hidden focus:border-[#2a6e3a]"
                   />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-gray-200/80 text-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-[11px] font-bold text-gray-600">Hero Backdrop Photograph</label>
+                  <span className="text-[10px] text-gray-400">16:9 Realistic Industrial Imagery</span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                  <img
+                    src={resolveHeroSlideImage(slide, index)}
+                    alt={slide.title}
+                    className="w-28 h-16 rounded-lg object-cover border border-gray-200 shrink-0"
+                  />
+                  <div className="flex-1 w-full space-y-2">
+                    <input
+                      type="text"
+                      value={slide.imageUrl || ''}
+                      onChange={(e) => handleUpdateSlide(slide.id, 'imageUrl', e.target.value)}
+                      placeholder="./images/hero-export-port.jpg"
+                      className="w-full p-2 bg-white rounded-lg border border-gray-300 text-xs focus:outline-hidden focus:border-[#2a6e3a]"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {CURATED_PORTAL_MEDIA.map((media) => (
+                        <button
+                          key={media.id}
+                          type="button"
+                          onClick={() => handleUpdateSlide(slide.id, 'imageUrl', media.url)}
+                          className={`text-[10px] font-semibold px-2 py-1 rounded-md border transition cursor-pointer ${
+                            slide.imageUrl === media.url
+                              ? 'bg-[#1b4d27] text-white border-[#1b4d27]'
+                              : 'bg-white text-gray-600 border-gray-200 hover:border-[#2a6e3a]'
+                          }`}
+                        >
+                          {media.category}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

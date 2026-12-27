@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { VolumeUnit } from '../types';
+import { resolveProductImage } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const ProductDetailModal: React.FC = () => {
   const {
@@ -66,10 +68,11 @@ export const ProductDetailModal: React.FC = () => {
         <div className="p-4 sm:p-6 md:p-8 overflow-y-auto flex-1 space-y-5 sm:space-y-6 text-xs sm:text-sm">
           {/* Main overview banner */}
           <div className="flex flex-col sm:flex-row gap-6 items-start">
-            <div className="w-full sm:w-48 h-40 rounded-2xl overflow-hidden bg-gray-100 shrink-0">
-              <img
-                src={product.imageUrl}
-                alt={product.name}
+            <div className="w-full sm:w-56 h-44 rounded-2xl overflow-hidden bg-[#132c19] shrink-0 border border-[#dce7d7] shadow-xs">
+              <ResilientImage
+                src={resolveProductImage(product)}
+                alt={`${product.name} laboratory specimen`}
+                fallbackLabel={product.name}
                 className="w-full h-full object-cover"
               />
             </div>

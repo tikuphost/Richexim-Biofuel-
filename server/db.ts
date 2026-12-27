@@ -451,7 +451,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 1,
       gradeTier: 'Industrial Premium',
-      imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/wood-chips-blend.jpg'
     },
     {
       id: 'prod-custom-blend-2',
@@ -479,7 +479,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 0,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/wood-pellets-briquettes.jpg'
     },
     {
       id: 'prod-briquettes-pellets',
@@ -507,7 +507,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 1,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1615811361523-6bd03d7748e7?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/wood-pellets-briquettes.jpg'
     },
     {
       id: 'prod-wood-pellets',
@@ -535,7 +535,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 1,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/wood-pellets-briquettes.jpg'
     },
     {
       id: 'prod-industrial-wood-chips',
@@ -563,7 +563,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 0,
       gradeTier: 'Industrial Premium',
-      imageUrl: 'https://images.unsplash.com/photo-1508873696983-2df5703bc20d?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/wood-chips-blend.jpg'
     },
     {
       id: 'prod-groundnut-shell',
@@ -591,7 +591,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 0,
       gradeTier: 'Standard Processed',
-      imageUrl: 'https://images.unsplash.com/photo-1533038590840-1cde6e668a91?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/agro-biomass-husks.jpg'
     },
     {
       id: 'prod-coffee-shell',
@@ -619,7 +619,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 0,
       gradeTier: 'Industrial Premium',
-      imageUrl: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/agro-biomass-husks.jpg'
     },
     {
       id: 'prod-coconut-charcoal-briquettes',
@@ -647,7 +647,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 1,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/coconut-charcoal.jpg'
     },
     {
       id: 'prod-coconut-charcoal-raw',
@@ -675,7 +675,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 0,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/coconut-charcoal.jpg'
     },
     {
       id: 'prod-act-carbon-foundry',
@@ -703,7 +703,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 1,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/coconut-charcoal.jpg'
     },
     {
       id: 'prod-act-carbon-powder',
@@ -731,7 +731,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 0,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/activated-carbon-lab.jpg'
     },
     {
       id: 'prod-act-carbon-granular',
@@ -759,7 +759,7 @@ function seedInitialData(db: Database) {
       inStock: 1,
       featured: 1,
       gradeTier: 'Export Grade A+',
-      imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+      imageUrl: './images/activated-carbon-lab.jpg'
     }
   ];
 
@@ -1296,7 +1296,7 @@ function seedSEOMetadata(db: Database) {
       keywords: 'biomass exporter India, Richexim Group subsidiary, industrial biofuel exporter, torrefied bio-coal, coconut shell charcoal, ISO 9001 certified exporter',
       ogTitle: 'About Us - Richmount Metallic & Allied Exporters (Richexim Group)',
       ogDescription: 'Trusted supplier of industrial biomass solid fuels to 28+ countries with ISO 9001:2015 accreditation, deep-water port processing, and ASTM/SGS certified quality.',
-      ogImage: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80',
+      ogImage: './images/hero-export-port.jpg',
       twitterCard: 'summary_large_image',
       canonicalUrl: 'https://www.richmount-exim.com/about',
       updatedAt: new Date().toISOString()
@@ -1309,7 +1309,7 @@ function seedSEOMetadata(db: Database) {
       keywords: 'biomass trade blog, EU CBAM compliance, industrial boiler slagging, agro-biomass briquettes, CIF FOB maritime logistics, bio-coal research',
       ogTitle: 'Biomass Fuels, Carbon Tariffs & Global Trade Whitepapers | Richmount',
       ogDescription: 'Technical combustion analyses, regulatory forecasts (CBAM & EUDR), ocean logistics benchmarks, and commodity pricing intelligence by Richexim trade engineering.',
-      ogImage: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=1200&q=80',
+      ogImage: './images/wood-pellets-briquettes.jpg',
       twitterCard: 'summary_large_image',
       canonicalUrl: 'https://www.richmount-exim.com/blog',
       updatedAt: new Date().toISOString()
@@ -1322,7 +1322,7 @@ function seedSEOMetadata(db: Database) {
       keywords: 'sawdust briquettes 90mm, groundnut shell briquettes, torrefied wood pellets, coconut charcoal lumps, mustard husk biomass, industrial solid fuel export',
       ogTitle: 'Export Commodity Catalog & Technical Specifications | Richmount Exim',
       ogDescription: 'Engineered high-calorific solid fuels with proximate analysis, SGS inspection reports, moisture < 8%, and flexible FCL container packaging.',
-      ogImage: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80',
+      ogImage: './images/wood-pellets-briquettes.jpg',
       twitterCard: 'summary_large_image',
       canonicalUrl: 'https://www.richmount-exim.com/products',
       updatedAt: new Date().toISOString()
@@ -1335,7 +1335,7 @@ function seedSEOMetadata(db: Database) {
       keywords: 'industrial biomass exporters, bio-coal briquettes, coconut shell charcoal, Richexim Group, CIF Rotterdam biomass, JNPT Mumbai export',
       ogTitle: 'Richmount Metallic & Allied Exporters - Renewable Energy & Solid Fuels',
       ogDescription: 'Supplying high-efficiency biomass solid fuels to thermal power plants, cement kilns, and foundries across Europe, Middle East, and Asia.',
-      ogImage: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80',
+      ogImage: './images/hero-export-port.jpg',
       twitterCard: 'summary_large_image',
       canonicalUrl: 'https://www.richmount-exim.com/',
       updatedAt: new Date().toISOString()
@@ -1348,7 +1348,7 @@ function seedSEOMetadata(db: Database) {
       keywords: 'careers in export, international trade jobs, maritime logistics career, biomass engineering jobs, Richexim hiring',
       ogTitle: 'Careers & Global Trade Positions | Richmount Exim',
       ogDescription: 'Advance your career in global sustainable fuel commodities and cross-border trade operations with Richexim Group.',
-      ogImage: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80',
+      ogImage: './images/hero-export-port.jpg',
       twitterCard: 'summary_large_image',
       canonicalUrl: 'https://www.richmount-exim.com/careers',
       updatedAt: new Date().toISOString()
@@ -1361,7 +1361,7 @@ function seedSEOMetadata(db: Database) {
       keywords: 'biomass export FAQ, Incoterms CIF FOB, biomass lab test COA, letter of credit payment, EU CBAM regulation',
       ogTitle: 'International Trade & Quality Assurance FAQ | Richmount Exim',
       ogDescription: 'Clear answers on biomass technical specifications, ocean container stuffing, proforma quotations, and contract compliance.',
-      ogImage: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80',
+      ogImage: './images/activated-carbon-lab.jpg',
       twitterCard: 'summary_large_image',
       canonicalUrl: 'https://www.richmount-exim.com/faq',
       updatedAt: new Date().toISOString()
@@ -1647,28 +1647,34 @@ function seedFAQs(db: Database) {
 function seedSiteContent(db: Database) {
   const initialHeroSlides = [
     {
-      badge: 'Powering Industries with Sustainable Energy',
-      title: 'Industrial Biomass & Green Bio-Fuels',
-      sub: 'Manufacturers, Processors, Suppliers & Exporters of High-Calorific Clean Energy Alternatives.',
-      highlight: 'Replace Indonesian thermal coal cleanly with 4,200 – 8,000 kcal/kg energy density and zero sulfur emissions.',
+      chapterLabel: 'Global Biomass Export',
+      badge: 'ISO 9001 & 14001 Certified · Direct Port Dispatch',
+      title: 'Industrial Biomass & Clean Bio-Fuels for Global Industry',
+      sub: 'Direct manufacturers, processors, and maritime exporters of laboratory-audited solid biofuels engineered to replace thermal coal.',
+      highlight: '4,200–8,000 kcal/kg verified calorific density · Zero sulfur emissions · FCL & chartered breakbulk dispatch from JNPT & Cochin.',
       ctaText: 'Build Proforma RFQ',
-      secondaryText: 'Explore Commodity Catalog'
+      secondaryText: 'Explore Commodity Catalog',
+      imageUrl: './images/hero-export-port.jpg'
     },
     {
-      badge: 'Tailored Combustion Engineering',
-      title: 'Customized Biomass Fuel Blends',
-      sub: 'Calibrated formulations engineered specifically for your boiler combustion parameters.',
-      highlight: 'Optimized for FBC, AFBC, CFBC, Stoker & Rotary Kilns. High ash fusion temperature (>1280°C) prevents bed clinkering.',
+      chapterLabel: 'Boiler Fuel Blends',
+      badge: 'ASTM D5865 Lab Audited · Anti-Clinker Formulations',
+      title: 'Engineered Biomass Fuel Blends Calibrated to Your Boiler',
+      sub: 'Stoichiometric multi-source solid fuel formulations matched to your combustion grate, pneumatic feed, and emission ceilings.',
+      highlight: 'Calibrated for FBC, AFBC, CFBC, Stoker & Rotary Kilns · Ash fusion temperature > 1,280°C prevents slagging & downtime.',
       ctaText: 'Formulate Custom Blend',
-      secondaryText: 'View Boiler Specs'
+      secondaryText: 'Inspect Boiler Specs',
+      imageUrl: './images/wood-pellets-briquettes.jpg'
     },
     {
-      badge: 'Metallurgical & Filtration Grade',
-      title: 'Coconut Charcoal & Activated Carbon',
-      sub: '7,500 – 8,000 kcal/kg Smokeless Briquettes & Steam-Activated Adsorption Media.',
-      highlight: 'Supplying 25,000 MT foundry chips for automotive castings and iodine 1,150+ PAC for water & sugar refining.',
-      ctaText: 'Inspect Technical Specs',
-      secondaryText: 'Accreditation Lab'
+      chapterLabel: 'Charcoal & Carbon',
+      badge: 'Metallurgical & Filtration Grade · 65,500 MT Annual Capacity',
+      title: 'Coconut Shell Charcoal & Steam-Activated Carbon Media',
+      sub: 'Smokeless 7,500–8,000 kcal/kg briquettes, foundry recarburizer chips, and high-iodine PAC/GAC adsorption media.',
+      highlight: '25,000 MT/yr foundry chips for automotive iron castings · Iodine 1,150+ mg/g PAC & GAC for water, sugar & vapor purification.',
+      ctaText: 'Inspect Lab Standards',
+      secondaryText: 'Request Bulk Sample',
+      imageUrl: './images/coconut-charcoal.jpg'
     }
   ];
 

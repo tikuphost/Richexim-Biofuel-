@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CareerJob } from '../types';
+import { MEDIA_ASSETS } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const CareersPage: React.FC = () => {
   const {
@@ -79,8 +81,15 @@ export const CareersPage: React.FC = () => {
   return (
     <div className="bg-[#f9fbf7] text-[#172e18]">
       {/* Hero Banner */}
-      <section className="bg-gradient-to-b from-[#112415] via-[#172e18] to-[#1e3c20] text-white py-16 sm:py-20 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#f5b342_1px,transparent_1px)] [background-size:20px_20px]" />
+      <section className="bg-[#112415] text-white py-16 sm:py-20 relative overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <ResilientImage
+            src={MEDIA_ASSETS.heroExportPort}
+            alt="Richmount Exim global biomass export operations terminal"
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0b1c0f]/95 via-[#112917]/86 to-[#0b1c0f]/68" />
+        </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-xs text-[#f5b342] font-semibold mb-4">

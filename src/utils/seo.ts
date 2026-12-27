@@ -9,7 +9,7 @@ export const DEFAULT_SEO_CONFIGS: SEOMetadataMap = {
     keywords: 'biomass exporter India, Richexim Group subsidiary, industrial biofuel exporter, torrefied bio-coal, coconut shell charcoal, ISO 9001 certified exporter',
     ogTitle: 'About Us - Richmount Metallic & Allied Exporters (Richexim Group)',
     ogDescription: 'Trusted supplier of industrial biomass solid fuels to 28+ countries with ISO 9001:2015 accreditation, deep-water port processing, and ASTM/SGS certified quality.',
-    ogImage: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80',
+    ogImage: './images/hero-export-port.jpg',
     twitterCard: 'summary_large_image',
     canonicalUrl: 'https://www.richmount-exim.com/about',
     updatedAt: new Date().toISOString()
@@ -22,7 +22,7 @@ export const DEFAULT_SEO_CONFIGS: SEOMetadataMap = {
     keywords: 'biomass trade blog, EU CBAM compliance, industrial boiler slagging, agro-biomass briquettes, CIF FOB maritime logistics, bio-coal research',
     ogTitle: 'Biomass Fuels, Carbon Tariffs & Global Trade Whitepapers | Richmount',
     ogDescription: 'Technical combustion analyses, regulatory forecasts (CBAM & EUDR), ocean logistics benchmarks, and commodity pricing intelligence by Richexim trade engineering.',
-    ogImage: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=1200&q=80',
+    ogImage: './images/wood-pellets-briquettes.jpg',
     twitterCard: 'summary_large_image',
     canonicalUrl: 'https://www.richmount-exim.com/blog',
     updatedAt: new Date().toISOString()
@@ -35,7 +35,7 @@ export const DEFAULT_SEO_CONFIGS: SEOMetadataMap = {
     keywords: 'sawdust briquettes 90mm, groundnut shell briquettes, torrefied wood pellets, coconut charcoal lumps, mustard husk biomass, industrial solid fuel export',
     ogTitle: 'Export Commodity Catalog & Technical Specifications | Richmount Exim',
     ogDescription: 'Engineered high-calorific solid fuels with proximate analysis, SGS inspection reports, moisture < 8%, and flexible FCL container packaging.',
-    ogImage: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80',
+    ogImage: './images/wood-pellets-briquettes.jpg',
     twitterCard: 'summary_large_image',
     canonicalUrl: 'https://www.richmount-exim.com/products',
     updatedAt: new Date().toISOString()
@@ -48,7 +48,7 @@ export const DEFAULT_SEO_CONFIGS: SEOMetadataMap = {
     keywords: 'industrial biomass exporters, bio-coal briquettes, coconut shell charcoal, Richexim Group, CIF Rotterdam biomass, JNPT Mumbai export',
     ogTitle: 'Richmount Metallic & Allied Exporters - Renewable Energy & Solid Fuels',
     ogDescription: 'Supplying high-efficiency biomass solid fuels to thermal power plants, cement kilns, and foundries across Europe, Middle East, and Asia.',
-    ogImage: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80',
+    ogImage: './images/hero-export-port.jpg',
     twitterCard: 'summary_large_image',
     canonicalUrl: 'https://www.richmount-exim.com/',
     updatedAt: new Date().toISOString()
@@ -61,7 +61,7 @@ export const DEFAULT_SEO_CONFIGS: SEOMetadataMap = {
     keywords: 'biomass export jobs, commodity trader careers, maritime logistics jobs, renewable energy careers, Richexim careers',
     ogTitle: 'Careers at Richmount Exim - Fueling the Global Energy Transition',
     ogDescription: 'Join our international trade and engineering desks in Mumbai and Cochin. Competitive packages, international trade exposure, and high impact.',
-    ogImage: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80',
+    ogImage: './images/hero-export-port.jpg',
     twitterCard: 'summary_large_image',
     canonicalUrl: 'https://www.richmount-exim.com/careers',
     updatedAt: new Date().toISOString()
@@ -74,7 +74,7 @@ export const DEFAULT_SEO_CONFIGS: SEOMetadataMap = {
     keywords: 'biomass trade FAQ, Incoterms CIF FOB Nhava Sheva, export MOQ biomass, SGS inspection certificate, letter of credit payment terms',
     ogTitle: 'Export Trade FAQ - Richmount Exim Global Operations',
     ogDescription: 'Clear guidance on ocean shipping schedules, container stuffing limits, ash fusion analysis, and letter of credit trade finance protocols.',
-    ogImage: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80',
+    ogImage: './images/activated-carbon-lab.jpg',
     twitterCard: 'summary_large_image',
     canonicalUrl: 'https://www.richmount-exim.com/faq',
     updatedAt: new Date().toISOString()

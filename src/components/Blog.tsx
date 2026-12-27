@@ -18,6 +18,8 @@ import {
   X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { resolveArticleImage } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 interface BlogPost {
   id: string;
@@ -409,7 +411,26 @@ export const Blog: React.FC = () => {
 
         {/* Featured Article Hero (When viewing All and no search) */}
         {selectedCategory === 'All' && !searchQuery && featuredPost && (
-          <div className="bg-white rounded-3xl border border-[#cbe1c3] p-6 sm:p-10 shadow-sm hover:shadow-md transition">
+          <div className="bg-white rounded-3xl border border-[#cbe1c3] overflow-hidden shadow-sm hover:shadow-md transition">
+            <div className="relative h-60 sm:h-72 w-full bg-[#132c19]">
+              <ResilientImage
+                src={resolveArticleImage(featuredPost.category, featuredPost.title)}
+                alt={featuredPost.title}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1c10]/85 via-[#0b1c10]/30 to-transparent" />
+              <div className="absolute bottom-5 left-6 right-6 flex flex-wrap items-center gap-2 text-xs text-white/90">
+                <span className="font-bold text-[#f5b342]">Featured Analysis</span>
+                <span aria-hidden="true">·</span>
+                <span>{featuredPost.category}</span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  {featuredPost.readTime}
+                </span>
+              </div>
+            </div>
+            <div className="p-6 sm:p-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-8 space-y-4">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -475,6 +496,7 @@ export const Blog: React.FC = () => {
                 </ul>
               </div>
             </div>
+            </div>
           </div>
         )}
 
@@ -483,32 +505,44 @@ export const Blog: React.FC = () => {
           {filteredPosts.map((post) => (
             <div
               key={post.id}
-              className="bg-white rounded-3xl p-6 border border-[#e3ede0] shadow-2xs hover:shadow-md hover:border-[#2a6e3a] transition flex flex-col justify-between group"
+              className="bg-white rounded-3xl border border-[#e3ede0] shadow-2xs hover:shadow-md hover:border-[#2a6e3a] transition flex flex-col justify-between overflow-hidden group"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="bg-[#f0f7eb] text-[#2a6e3a] font-bold px-2 py-0.5 rounded-md border border-[#cbe1c3]">
-                    {post.category}
-                  </span>
-                  <span className="text-gray-400 font-medium flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {post.readTime}
-                  </span>
+              <div>
+                <div
+                  onClick={() => setActiveArticle(post)}
+                  className="relative h-44 w-full overflow-hidden bg-[#132c19] cursor-pointer"
+                >
+                  <ResilientImage
+                    src={resolveArticleImage(post.category, post.title)}
+                    alt={post.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b1c10]/80 via-transparent to-transparent" />
+                  <div className="absolute bottom-2.5 left-4 right-4 flex items-center justify-between text-[11px] text-white/90">
+                    <span className="font-semibold text-[#f5c869]">{post.category}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {post.readTime}
+                    </span>
+                  </div>
                 </div>
 
-                <h3
-                  onClick={() => setActiveArticle(post)}
-                  className="font-heading text-lg font-bold text-[#1b4d27] group-hover:text-[#2a6e3a] transition cursor-pointer leading-snug line-clamp-2"
-                >
-                  {post.title}
-                </h3>
+                <div className="p-6 pb-2 space-y-3">
+                  <h3
+                    onClick={() => setActiveArticle(post)}
+                    className="font-heading text-lg font-bold text-[#1b4d27] group-hover:text-[#2a6e3a] transition cursor-pointer leading-snug line-clamp-2"
+                  >
+                    {post.title}
+                  </h3>
 
-                <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
-                  {post.excerpt}
-                </p>
+                  <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
+                    {post.excerpt}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-gray-100 flex items-center justify-between">
+              <div className="px-6 pb-6 pt-4 mt-2 border-t border-gray-100 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-[#e8f3e2] text-[#1b4d27] flex items-center justify-center font-bold text-[10px]">
                     {post.author.avatarInitials}

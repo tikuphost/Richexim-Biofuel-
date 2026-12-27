@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Article } from '../types';
+import { resolveArticleImage } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const KnowledgeHub: React.FC = () => {
   const {
@@ -132,35 +134,47 @@ export const KnowledgeHub: React.FC = () => {
           {filteredArticles.map((art) => (
             <article
               key={art.id}
-              className="bg-white rounded-3xl p-6 sm:p-8 border border-[#e3ede0] shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between group"
+              className="bg-white rounded-3xl border border-[#e3ede0] shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden group"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="bg-[#f0f7eb] text-[#2a6e3a] text-[11px] font-extrabold px-3 py-1 rounded-full border border-[#cbe1c3]">
-                    {art.category}
-                  </span>
-                  <div className="flex items-center gap-3 text-xs text-gray-400">
+              {/* Realistic Editorial Cover Photograph */}
+              <div
+                onClick={() => handleOpenArticle(art)}
+                className="relative h-48 sm:h-52 w-full overflow-hidden bg-[#132c19] cursor-pointer"
+              >
+                <ResilientImage
+                  src={resolveArticleImage(art.category, art.title)}
+                  alt={art.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b1c10]/80 via-[#0b1c10]/20 to-transparent" />
+                <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between text-xs text-white/90">
+                  <span className="font-semibold text-[#f5c869]">{art.category}</span>
+                  <div className="flex items-center gap-3 text-[11px] tabular-nums">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
                       {art.readTime}
                     </span>
                     <span className="flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" />
-                      {art.views} views
+                      {art.views}
                     </span>
                   </div>
                 </div>
+              </div>
 
-                <h3
-                  onClick={() => handleOpenArticle(art)}
-                  className="font-heading text-xl font-bold text-[#1b4d27] group-hover:text-[#2a6e3a] transition cursor-pointer mb-2.5 leading-snug"
-                >
-                  {art.title}
-                </h3>
+              <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3
+                    onClick={() => handleOpenArticle(art)}
+                    className="font-heading text-xl font-bold text-[#1b4d27] group-hover:text-[#2a6e3a] transition cursor-pointer mb-2.5 leading-snug"
+                  >
+                    {art.title}
+                  </h3>
 
-                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-3 mb-4">
-                  {art.excerpt}
-                </p>
+                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed line-clamp-3 mb-4">
+                    {art.excerpt}
+                  </p>
 
                 {/* Tags */}
                 <div className="flex flex-wrap gap-1.5 mb-4">
@@ -186,11 +200,12 @@ export const KnowledgeHub: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenArticle(art)}
-                  className="flex items-center gap-1 text-xs font-bold text-[#2a6e3a] hover:text-[#1b4d27] transition"
+                  className="flex items-center gap-1 text-xs font-bold text-[#2a6e3a] hover:text-[#1b4d27] transition cursor-pointer"
                 >
                   <span>Read Article</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
+              </div>
               </div>
             </article>
           ))}

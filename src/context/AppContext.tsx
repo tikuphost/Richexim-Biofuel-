@@ -920,7 +920,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       inStock: productData.inStock ?? true,
       featured: productData.featured ?? false,
       gradeTier: productData.gradeTier || 'Industrial Premium',
-      imageUrl: productData.imageUrl || 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+      imageUrl: productData.imageUrl || './images/wood-pellets-briquettes.jpg'
     };
 
     setProducts((prev) => [newProduct, ...prev]);

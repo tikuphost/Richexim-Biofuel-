@@ -21,50 +21,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { PageSEOMetadata } from '../../types';
 import { DEFAULT_SEO_CONFIGS, getLiveDocumentSEOSnapshot } from '../../utils/seo';
-
-// Curated high-res imagery for 1-click social card selection
-const CURATED_SHARE_IMAGES = [
-  {
-    name: 'JNPT Deep-Water Port & Logistics',
-    category: 'Logistics',
-    url: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Torrefied Bio-Coal Pellets',
-    category: 'Commodity',
-    url: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Biomass Briquettes Manufacturing',
-    category: 'Production',
-    url: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Biomass Engineering & Research Desk',
-    category: 'Intelligence',
-    url: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Industrial Combustion & Clean Energy',
-    category: 'Energy',
-    url: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Ocean Cargo Vessel & Global Shipping',
-    category: 'Maritime',
-    url: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Careers & Talent Operations Desk',
-    category: 'Careers',
-    url: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Quality Assurance & Lab Assays',
-    category: 'Assurance',
-    url: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80'
-  }
-];
+import { CURATED_PORTAL_MEDIA, MEDIA_ASSETS, resolveKnownAssetUrl } from '../../utils/mediaAssets';
 
 export type SupportedRouteKey = 'home' | 'about' | 'product' | 'careers' | 'faq' | 'blog';
 
@@ -489,15 +446,15 @@ export const SEOMetadataManagement: React.FC = () => {
             <div className="flex items-center gap-2">
               <input
                 id="seo-ogimage-input"
-                type="url"
+                type="text"
                 value={formData.ogImage}
                 onChange={(e) => handleFieldChange('ogImage', e.target.value)}
-                placeholder="https://images.unsplash.com/..."
+                placeholder="./images/hero-export-port.jpg"
                 className="flex-1 bg-[#f9fbf7] text-xs text-[#172e18] px-3.5 py-2.5 rounded-xl border border-[#e3ede0] focus:outline-hidden focus:border-[#2a6e3a] focus:bg-white font-mono"
               />
               {formData.ogImage && (
                 <a
-                  href={formData.ogImage}
+                  href={resolveKnownAssetUrl(formData.ogImage, MEDIA_ASSETS.heroExportPort)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-gray-600 transition"
@@ -513,12 +470,12 @@ export const SEOMetadataManagement: React.FC = () => {
               <span className="text-[11px] font-bold text-gray-500">
                 Or select from Curated Trade &amp; Biomass Image Library:
               </span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {CURATED_SHARE_IMAGES.map((img, i) => {
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {CURATED_PORTAL_MEDIA.map((img) => {
                   const isCurrent = formData.ogImage === img.url;
                   return (
                     <button
-                      key={i}
+                      key={img.id}
                       type="button"
                       onClick={() => handleFieldChange('ogImage', img.url)}
                       className={`group relative overflow-hidden rounded-xl border text-left p-1.5 transition cursor-pointer ${
@@ -529,9 +486,10 @@ export const SEOMetadataManagement: React.FC = () => {
                     >
                       <div className="aspect-video w-full overflow-hidden rounded-lg bg-gray-100 relative mb-1.5">
                         <img
-                          src={img.url}
-                          alt={img.name}
+                          src={img.previewSrc}
+                          alt={img.alt}
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                          referrerPolicy="no-referrer"
                         />
                         {isCurrent && (
                           <div className="absolute top-1 right-1 bg-[#2a6e3a] text-white p-0.5 rounded-full">
@@ -688,11 +646,12 @@ export const SEOMetadataManagement: React.FC = () => {
               <div className="aspect-video w-full bg-gray-100 relative overflow-hidden">
                 {formData.ogImage ? (
                   <img
-                    src={formData.ogImage}
+                    src={resolveKnownAssetUrl(formData.ogImage, MEDIA_ASSETS.heroExportPort)}
                     alt={formData.ogTitle || formData.title}
                     className="w-full h-full object-cover"
-                    onError={(e: any) => {
-                      e.target.src = 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80';
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = MEDIA_ASSETS.heroExportPort;
                     }}
                   />
                 ) : (

@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Certification } from '../types';
+import { MEDIA_ASSETS } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const QualityCenter: React.FC = () => {
   const {
@@ -45,6 +47,43 @@ export const QualityCenter: React.FC = () => {
           <p className="text-gray-700 text-sm sm:text-base mt-2">
             Every export lot undergoes bomb calorimetry and proximate testing at accredited laboratory facilities prior to container stuffing.
           </p>
+        </div>
+
+        {/* Realistic Laboratory & Export Assurance Visual Strip */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
+          <div className="relative h-56 sm:h-64 rounded-3xl overflow-hidden border border-[#dce7d7] shadow-sm bg-[#132c19]">
+            <ResilientImage
+              src={MEDIA_ASSETS.activatedCarbonLab}
+              alt="ASTM laboratory sieve analysis and proximate testing of activated carbon and solid biofuels"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a1c0f]/90 via-[#0a1c0f]/35 to-transparent" />
+            <div className="absolute bottom-5 left-6 right-6 text-white">
+              <span className="text-xs font-semibold text-[#f5c869] block mb-1">
+                ASTM D5865 · ISO 17225 Proximate Analysis
+              </span>
+              <h3 className="font-heading text-lg sm:text-xl font-bold">
+                In-House Bomb Calorimetry &amp; Sieve Assay Laboratory
+              </h3>
+            </div>
+          </div>
+
+          <div className="relative h-56 sm:h-64 rounded-3xl overflow-hidden border border-[#dce7d7] shadow-sm bg-[#132c19]">
+            <ResilientImage
+              src={MEDIA_ASSETS.heroExportPort}
+              alt="Pre-shipment SGS surveyed FIBC jumbo bags staged for ocean export at deep-water terminal"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a1c0f]/90 via-[#0a1c0f]/35 to-transparent" />
+            <div className="absolute bottom-5 left-6 right-6 text-white">
+              <span className="text-xs font-semibold text-[#f5c869] block mb-1">
+                SGS &amp; Bureau Veritas Pre-Shipment Inspection
+              </span>
+              <h3 className="font-heading text-lg sm:text-xl font-bold">
+                Port-Side Dehumidified Staging &amp; FCL Container Dispatch
+              </h3>
+            </div>
+          </div>
         </div>
 
         {/* Accreditation Wall */}
@@ -99,7 +138,7 @@ export const QualityCenter: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-6">
             <div>
               <h3 className="font-heading text-2xl font-bold text-[#1b4d27]">
-                📊 Standard Biomass Technical Specifications
+                Standard Biomass Technical Specifications
               </h3>
               <p className="text-xs text-gray-500 mt-1">
                 Comparative proximate analysis tolerances across primary industrial fuel commodities.
@@ -145,48 +184,10 @@ export const QualityCenter: React.FC = () => {
           </div>
         </div>
 
-        {/* Activated Carbon & Foundry Consumption Capacity Table */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#e3ede0] shadow-md mb-16">
-          <div className="mb-6">
-            <h3 className="font-heading text-2xl font-bold text-[#1b4d27]">
-              🔬 Activated Carbon &amp; Coconut Charcoal Metallurgical Chips
-            </h3>
-            <p className="text-xs text-gray-500 mt-1">
-              Industrial production and export allocation matrices by sector and end-use application.
-            </p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="bg-[#172e18] text-white">
-                  <th className="py-3 px-4 rounded-l-xl font-bold">Grade &amp; Particle Structure</th>
-                  <th className="py-3 px-4 font-bold">Primary Sector &amp; Application</th>
-                  <th className="py-3 px-4 rounded-r-xl font-bold text-right">Annual Export Capacity</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
-                {[
-                  { grade: 'Coconut Charcoal Chips (10–25mm)', app: 'Foundries for Cast Iron (C.I.) Castings, Automobile Parts, Engine Casings & Recarburization', cap: '25,000 MT / Annum' },
-                  { grade: 'Powdered Grade PAC (200–325 Mesh)', app: 'Liquid Systems, Edible Vegetable Oils, Fats Decolorization, Sugar Refining, Water Treatment, Fine Chemicals', cap: '32,500 MT / Annum' },
-                  { grade: 'Granular Grade GAC (4x8 to 12x40 Mesh)', app: 'Automotive Canisters, Air Purification, Vapor Recovery, Gold Cyanidation Extraction Systems', cap: '5,000 MT / Annum' },
-                  { grade: 'Pelletized Extruded Grade (4mm / 6mm)', app: 'Industrial Solvent Recovery, Catalyst Carrier Applications & Biogas Desulfurization', cap: '3,000 MT / Annum' }
-                ].map((item, idx) => (
-                  <tr key={idx} className="hover:bg-[#f9fbf7]">
-                    <td className="py-3.5 px-4 font-bold text-[#1b4d27]">{item.grade}</td>
-                    <td className="py-3.5 px-4 text-gray-600">{item.app}</td>
-                    <td className="py-3.5 px-4 text-right font-extrabold text-[#2a6e3a]">{item.cap}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
         {/* Global Logistics & Packaging Grid */}
         <div>
           <h3 className="font-heading text-2xl font-bold text-[#1b4d27] mb-6 text-center">
-            🚚 Packaging &amp; Ocean Freight Capabilities
+            Packaging &amp; Ocean Freight Capabilities
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">

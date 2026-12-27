@@ -18,6 +18,8 @@ import {
   Calendar
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { MEDIA_ASSETS } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const AboutUs: React.FC = () => {
   const { setCurrentPage, setActiveModal } = useApp();
@@ -114,11 +116,19 @@ export const AboutUs: React.FC = () => {
     <div className="bg-[#f9fbf7] py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-16">
         {/* Hero Banner / Corporate Overview */}
-        <div className="relative rounded-3xl overflow-hidden bg-radial from-[#22572f] via-[#1b4d27] to-[#12361b] text-white p-5 sm:p-10 lg:p-16 shadow-xl border border-[#2e6d3c]">
-          <div className="max-w-3xl space-y-4 sm:space-y-6">
-            <div className="inline-flex items-center gap-2 bg-[#f5b342]/15 border border-[#f5b342]/30 text-[#f5b342] text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-              <Building2 className="w-3.5 h-3.5" />
-              Corporate Profile &amp; Heritage
+        <div className="relative rounded-3xl overflow-hidden bg-[#102615] text-white p-6 sm:p-10 lg:p-16 shadow-xl border border-[#23482c]">
+          <div className="absolute inset-0 z-0">
+            <ResilientImage
+              src={MEDIA_ASSETS.heroExportPort}
+              alt="Richmount Exim deep-water maritime export port terminal"
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0a1c0f]/95 via-[#102b17]/86 to-[#0c2112]/65" />
+          </div>
+          <div className="relative z-10 max-w-3xl space-y-4 sm:space-y-6">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#f5c869]">
+              <Building2 className="w-3.5 h-3.5 text-[#f5b342]" />
+              <span>Corporate Profile · Richexim Group Export Division</span>
             </div>
 
             <h1 className="font-heading text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
@@ -151,7 +161,7 @@ export const AboutUs: React.FC = () => {
           </div>
 
           {/* Quick Metrics Float */}
-          <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+          <div className="relative z-10 mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 tabular-nums">
             <div>
               <span className="font-heading text-2xl sm:text-4xl font-extrabold text-[#f5b342] block">650K+</span>
               <span className="text-[11px] sm:text-xs text-white/80 font-medium">Metric Tons Annual Export</span>
@@ -284,13 +294,23 @@ export const AboutUs: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#cbe1c3] shadow-sm space-y-6">
-            <h3 className="font-heading text-lg font-bold text-[#1b4d27] border-b border-gray-100 pb-3 flex items-center gap-2">
-              <Factory className="w-5 h-5 text-[#2a6e3a]" />
-              Production &amp; Densification Quality Thresholds
-            </h3>
+          <div className="bg-white rounded-2xl border border-[#cbe1c3] shadow-sm overflow-hidden">
+            <div className="relative h-52 w-full bg-[#132c19]">
+              <ResilientImage
+                src={MEDIA_ASSETS.activatedCarbonLab}
+                alt="In-house analytical laboratory and ASTM quality testing equipment"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0b1c10]/85 via-[#0b1c10]/20 to-transparent" />
+              <div className="absolute bottom-3.5 left-5 right-5 flex items-center gap-2 text-white">
+                <Factory className="w-5 h-5 text-[#f5b342] shrink-0" />
+                <h3 className="font-heading text-lg font-bold">
+                  Production &amp; Densification Quality Thresholds
+                </h3>
+              </div>
+            </div>
 
-            <div className="space-y-4 text-xs">
+            <div className="p-6 space-y-4 text-xs">
               <div className="p-3.5 bg-[#f9fbf7] rounded-xl border border-[#e3ede0]">
                 <div className="flex justify-between font-bold text-[#1b4d27] mb-1">
                   <span>High-Pressure Piston Press Densification</span>

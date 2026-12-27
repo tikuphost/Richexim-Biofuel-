@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CommodityProduct } from '../types';
+import { resolveProductImage } from '../utils/mediaAssets';
+import { ResilientImage } from './ResilientImage';
 
 export const ProductCatalog: React.FC = () => {
   const {
@@ -278,33 +280,28 @@ export const ProductCatalog: React.FC = () => {
                 className="bg-white rounded-3xl border border-[#e3ede0] shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group"
               >
                 {/* Product Image Banner */}
-                <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-gray-100">
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
+                <div className="relative h-52 sm:h-56 w-full overflow-hidden bg-[#132c19]">
+                  <ResilientImage
+                    src={resolveProductImage(product)}
+                    alt={`${product.name} — ${product.category}`}
+                    fallbackLabel={product.name}
                     loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b1c10]/90 via-[#0b1c10]/30 to-transparent" />
 
-                  {/* Top Badges */}
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/20">
-                      HS: {product.hsCode}
+                  {/* Clean Top Technical Readout */}
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                    <span className="bg-black/60 backdrop-blur-md text-white/95 px-2.5 py-0.5 rounded-md border border-white/15">
+                      HS {product.hsCode} · {product.code}
                     </span>
-                    <span className="bg-[#1b4d27]/90 text-[#f5b342] text-[10px] font-bold px-2 py-0.5 rounded-md">
-                      {product.code}
-                    </span>
-                  </div>
-
-                  <div className="absolute top-3 right-3">
                     <span
-                      className={`text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs ${
+                      className={`font-sans text-[11px] font-bold px-2.5 py-0.5 rounded-md shadow-xs ${
                         product.gradeTier === 'Export Grade A+'
-                          ? 'bg-[#f5b342] text-[#172e18]'
+                          ? 'bg-[#f5b342] text-[#112415]'
                           : product.gradeTier === 'Industrial Premium'
-                          ? 'bg-[#2a6e3a] text-white'
-                          : 'bg-white/90 text-gray-800'
+                          ? 'bg-[#1b4d27]/95 text-white border border-white/20'
+                          : 'bg-white/95 text-[#172e18]'
                       }`}
                     >
                       {product.gradeTier}
@@ -312,8 +309,8 @@ export const ProductCatalog: React.FC = () => {
                   </div>
 
                   {/* Title over image bottom */}
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <span className="text-[11px] font-semibold text-[#f5b342] uppercase tracking-wider block">
+                  <div className="absolute bottom-3 left-3.5 right-3.5">
+                    <span className="text-[11px] font-semibold text-[#f5c869] block">
                       {product.category}
                     </span>
                     <h3 className="font-heading text-base sm:text-lg font-bold text-white line-clamp-1">

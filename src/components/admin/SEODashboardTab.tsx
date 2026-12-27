@@ -21,40 +21,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { PageSEOMetadata } from '../../types';
 import { DEFAULT_SEO_CONFIGS, getLiveDocumentSEOSnapshot } from '../../utils/seo';
-
-// Curated high-res imagery for 1-click social card selection
-const CURATED_SHARE_IMAGES = [
-  {
-    name: 'JNPT Deep-Water Port & Logistics',
-    category: 'Logistics',
-    url: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Torrefied Bio-Coal Pellets',
-    category: 'Commodity',
-    url: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Biomass Briquettes Manufacturing',
-    category: 'Production',
-    url: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Biomass Engineering & Research Desk',
-    category: 'Intelligence',
-    url: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Industrial Combustion & Clean Energy',
-    category: 'Energy',
-    url: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1200&q=80'
-  },
-  {
-    name: 'Ocean Cargo Vessel & Global Shipping',
-    category: 'Maritime',
-    url: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=1200&q=80'
-  }
-];
+import { CURATED_PORTAL_MEDIA, MEDIA_ASSETS, resolveKnownAssetUrl } from '../../utils/mediaAssets';
 
 export const SEODashboardTab: React.FC = () => {
   const {
@@ -376,7 +343,7 @@ export const SEODashboardTab: React.FC = () => {
                 type="text"
                 value={formData.ogImage}
                 onChange={(e) => handleInputChange('ogImage', e.target.value)}
-                placeholder="https://images.unsplash.com/... or custom CDN image URL"
+                placeholder="./images/hero-export-port.jpg or custom CDN image URL"
                 className="flex-1 bg-white text-xs text-[#172e18] p-3 rounded-xl border border-gray-300 focus:outline-hidden focus:border-[#2a6e3a]"
               />
             </div>
@@ -388,9 +355,9 @@ export const SEODashboardTab: React.FC = () => {
                 <span className="text-[10px] text-gray-400 font-normal">Click to apply image</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {CURATED_SHARE_IMAGES.map((img) => (
+                {CURATED_PORTAL_MEDIA.map((img) => (
                   <button
-                    key={img.name}
+                    key={img.id}
                     type="button"
                     onClick={() => handleInputChange('ogImage', img.url)}
                     className={`text-left p-2 rounded-xl border transition cursor-pointer flex flex-col gap-1.5 group ${
@@ -401,8 +368,8 @@ export const SEODashboardTab: React.FC = () => {
                   >
                     <div className="h-16 w-full rounded-lg overflow-hidden bg-gray-100 relative">
                       <img
-                        src={img.url}
-                        alt={img.name}
+                        src={img.previewSrc}
+                        alt={img.alt}
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                         referrerPolicy="no-referrer"
                       />
@@ -656,10 +623,13 @@ export const SEODashboardTab: React.FC = () => {
               <div className="w-full h-44 bg-gray-100 relative overflow-hidden">
                 {formData.ogImage ? (
                   <img
-                    src={formData.ogImage}
+                    src={resolveKnownAssetUrl(formData.ogImage, MEDIA_ASSETS.heroExportPort)}
                     alt="Social Card Banner"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = MEDIA_ASSETS.heroExportPort;
+                    }}
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 gap-2">

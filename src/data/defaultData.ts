@@ -71,7 +71,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: true,
     gradeTier: 'Industrial Premium',
-    imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/wood-chips-blend.jpg'
   },
   {
     id: 'prod-custom-blend-2',
@@ -99,7 +99,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: false,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/wood-pellets-briquettes.jpg'
   },
   {
     id: 'prod-briquettes-pellets',
@@ -127,7 +127,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: true,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1615811361523-6bd03d7748e7?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/wood-pellets-briquettes.jpg'
   },
   {
     id: 'prod-wood-pellets',
@@ -155,7 +155,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: true,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/wood-pellets-briquettes.jpg'
   },
   {
     id: 'prod-industrial-wood-chips',
@@ -183,7 +183,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: false,
     gradeTier: 'Industrial Premium',
-    imageUrl: 'https://images.unsplash.com/photo-1508873696983-2df5703bc20d?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/wood-chips-blend.jpg'
   },
   {
     id: 'prod-groundnut-shell',
@@ -211,7 +211,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: false,
     gradeTier: 'Standard Processed',
-    imageUrl: 'https://images.unsplash.com/photo-1533038590840-1cde6e668a91?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/agro-biomass-husks.jpg'
   },
   {
     id: 'prod-coffee-shell',
@@ -239,7 +239,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: false,
     gradeTier: 'Industrial Premium',
-    imageUrl: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/agro-biomass-husks.jpg'
   },
   {
     id: 'prod-coconut-charcoal-briquettes',
@@ -267,7 +267,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: true,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/coconut-charcoal.jpg'
   },
   {
     id: 'prod-coconut-charcoal-raw',
@@ -295,7 +295,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: false,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/coconut-charcoal.jpg'
   },
   {
     id: 'prod-act-carbon-foundry',
@@ -323,7 +323,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: true,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/coconut-charcoal.jpg'
   },
   {
     id: 'prod-act-carbon-powder',
@@ -351,7 +351,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: false,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/activated-carbon-lab.jpg'
   },
   {
     id: 'prod-act-carbon-granular',
@@ -379,7 +379,7 @@ export const DEFAULT_PRODUCTS: CommodityProduct[] = [
     inStock: true,
     featured: true,
     gradeTier: 'Export Grade A+',
-    imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80'
+    imageUrl: './images/activated-carbon-lab.jpg'
   }
 ];
 

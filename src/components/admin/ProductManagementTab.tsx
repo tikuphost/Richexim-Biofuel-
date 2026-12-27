@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CommodityProduct } from '../../types';
+import { CURATED_PORTAL_MEDIA, PUBLIC_IMAGE_PATHS, resolveProductImage } from '../../utils/mediaAssets';
+import { ResilientImage } from '../ResilientImage';
 
 export const ProductManagementTab: React.FC = () => {
   const {
@@ -71,7 +73,7 @@ export const ProductManagementTab: React.FC = () => {
     description: '',
     inStock: true,
     featured: false,
-    imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&auto=format&fit=crop&q=80'
+    imageUrl: PUBLIC_IMAGE_PATHS.woodPelletsBriquettes
   };
 
   const [formData, setFormData] = useState<Partial<CommodityProduct>>(initialFormState);
@@ -175,7 +177,7 @@ export const ProductManagementTab: React.FC = () => {
       description: formData.description || '',
       inStock: formData.inStock ?? true,
       featured: formData.featured ?? false,
-      imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&auto=format&fit=crop&q=80'
+      imageUrl: formData.imageUrl || PUBLIC_IMAGE_PATHS.woodPelletsBriquettes
     };
 
     if (editingProduct) {
@@ -304,12 +306,13 @@ export const ProductManagementTab: React.FC = () => {
                     {/* Commodity Info */}
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={p.imageUrl}
-                          alt={p.name}
-                          className="w-11 h-11 rounded-xl object-cover border border-gray-200 shrink-0 shadow-2xs"
-                          referrerPolicy="no-referrer"
-                        />
+                        <div className="w-11 h-11 rounded-xl overflow-hidden border border-gray-200 shrink-0 shadow-2xs bg-[#132c19]">
+                          <ResilientImage
+                            src={resolveProductImage(p)}
+                            alt={p.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
                         <div>
                           <div className="font-bold text-gray-900 flex items-center gap-1.5">
                             <span>{p.name}</span>
@@ -693,14 +696,33 @@ export const ProductManagementTab: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-gray-700 font-bold mb-1">Image URL</label>
+                    <label className="block text-gray-700 font-bold mb-1">Product Photograph</label>
                     <input
-                      type="url"
+                      type="text"
                       value={formData.imageUrl || ''}
                       onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                      placeholder="https://images.unsplash.com/photo-..."
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#2a6e3a] focus:outline-hidden"
+                      placeholder="./images/wood-pellets-briquettes.jpg"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#2a6e3a] focus:outline-hidden mb-2"
                     />
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                      {CURATED_PORTAL_MEDIA.map((media) => {
+                        const isSelected = formData.imageUrl === media.url;
+                        return (
+                          <button
+                            key={media.id}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, imageUrl: media.url })}
+                            className={`rounded-lg overflow-hidden border p-1 text-left transition cursor-pointer ${
+                              isSelected ? 'border-[#2a6e3a] ring-1 ring-[#2a6e3a] bg-[#f0f7eb]' : 'border-gray-200 hover:border-gray-400'
+                            }`}
+                            title={media.name}
+                          >
+                            <img src={media.previewSrc} alt={media.name} className="w-full h-10 object-cover rounded" />
+                            <span className="block text-[9px] font-semibold text-gray-700 truncate mt-1">{media.category}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div>
