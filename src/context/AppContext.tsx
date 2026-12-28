@@ -243,7 +243,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [products, setProducts] = useState<CommodityProduct[]>(() => {
     try {
       const saved = localStorage.getItem('rme_products');
-      return saved ? JSON.parse(saved) : DEFAULT_PRODUCTS;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PRODUCTS;
     } catch {
       return DEFAULT_PRODUCTS;
     }
@@ -252,7 +253,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [quotes, setQuotes] = useState<RFQQuote[]>(() => {
     try {
       const saved = localStorage.getItem('rme_quotes');
-      return saved ? JSON.parse(saved) : DEFAULT_QUOTES;
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_QUOTES;
     } catch {
       return DEFAULT_QUOTES;
     }
@@ -309,7 +311,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [rfqItems, setRfqItems] = useState<RFQItem[]>(() => {
     try {
       const saved = localStorage.getItem('rme_rfq_items');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -379,7 +382,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const checkAdminAuthStatus = useCallback(async () => {
     try {
       const res = await adminFetch('./api/auth/status');
-      if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
         const data = await res.json();
         setAdminAuth({
           checked: true,
@@ -535,13 +539,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!activeAdminSessionId) return;
     let isCurrent = true;
     fetch(`./api/chat/sessions/${activeAdminSessionId}/messages`)
-      .then((res) => res.json())
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) return null;
+        return res.json();
+      })
       .then((data) => {
         if (isCurrent && Array.isArray(data)) {
           setActiveSessionMessages(data);
         }
       })
-      .catch((e) => console.error('Failed to load session messages:', e));
+      .catch(() => {
+        // Static mode: ignore missing backend chat API
+      });
     return () => {
       isCurrent = false;
     };
@@ -642,31 +652,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         setIsLoading(true);
         const res = await fetch('./api/data/all');
-        if (!res.ok) {
-          throw new Error(`Hydration failed: HTTP ${res.status}`);
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) {
+          throw new Error(`Static mode: HTTP ${res.status}`);
         }
         const data: AppInitialData = await res.json();
-        if (isMounted) {
-          setProducts(data.products || []);
-          setCategories(data.categories || []);
-          setQuotes(data.quotes || []);
-          setCertifications(data.certifications || []);
-          setArticles(data.articles || []);
-          setCareers(data.careers || []);
-          setJobApplications(data.jobApplications || []);
-          setInquiries(data.inquiries || []);
-          setFaqs(data.faqs || []);
+        if (isMounted && data && typeof data === 'object') {
+          if (Array.isArray(data.products) && data.products.length > 0) setProducts(data.products);
+          if (Array.isArray(data.categories) && data.categories.length > 0) setCategories(data.categories);
+          if (Array.isArray(data.quotes)) setQuotes(data.quotes);
+          if (Array.isArray(data.certifications) && data.certifications.length > 0) setCertifications(data.certifications);
+          if (Array.isArray(data.articles) && data.articles.length > 0) setArticles(data.articles);
+          if (Array.isArray(data.careers) && data.careers.length > 0) setCareers(data.careers);
+          if (Array.isArray(data.jobApplications)) setJobApplications(data.jobApplications);
+          if (Array.isArray(data.inquiries)) setInquiries(data.inquiries);
+          if (Array.isArray(data.faqs) && data.faqs.length > 0) setFaqs(data.faqs);
           if (Array.isArray(data.socialLinks)) {
             setSocialLinks(data.socialLinks);
           }
           if (Array.isArray(data.mediaAssets)) {
             setMediaAssets(data.mediaAssets);
           }
-          if (data.siteContent) {
+          if (data.siteContent && typeof data.siteContent === 'object') {
             setSiteContent((prev: any) => ({ ...prev, ...data.siteContent }));
           }
-          setChatHistory(data.chatHistory || []);
-          if (data.chatSessions && data.chatSessions.length > 0) {
+          if (Array.isArray(data.chatHistory) && data.chatHistory.length > 0) {
+            setChatHistory(data.chatHistory);
+          }
+          if (Array.isArray(data.chatSessions) && data.chatSessions.length > 0) {
             setChatSessions(data.chatSessions);
             setActiveAdminSessionId((prev) => prev || data.chatSessions![0].id);
           }
@@ -674,7 +687,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (data.seoMetadata && Object.keys(data.seoMetadata).length > 0) {
             setSeoMetadata((prev) => ({ ...prev, ...data.seoMetadata }));
           }
-          if (data.metrics) {
+          if (data.metrics && typeof data.metrics === 'object') {
             setMetrics((prev: any) => ({ ...prev, ...data.metrics }));
           }
           setError(null);

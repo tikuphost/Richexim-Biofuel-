@@ -62,6 +62,21 @@
       </style>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // If GitHub Pages serves this unbuilt source index.html from branch root (main /),
+      // redirect automatically to ./docs/ where the pre-built production bundle is stored.
+      (function() {
+        var hasRawViteEntry = !!document.querySelector('script[src="/src/main.tsx"]');
+        var host = window.location.hostname || '';
+        var isGitHubPages = host === 'github.io' || host.endsWith('.github.io');
+        if (hasRawViteEntry && isGitHubPages && window.location.pathname.indexOf('/docs/') === -1) {
+          var base = window.location.pathname.endsWith('/')
+            ? window.location.pathname
+            : window.location.pathname + '/';
+          window.location.replace(base + 'docs/' + window.location.search + window.location.hash);
+        }
+      })();
+    </script>
   </body>
 </html>
 
