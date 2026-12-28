@@ -70,12 +70,12 @@ export const ProformaInvoiceView: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs font-bold text-[#3e8e50] tracking-wide uppercase mt-0.5">
-                Division: Richmount Exim • Green Fuel &amp; Biomass Subsidiary of the Richexim Group
+                Division: Richmount Biofuels • Industrial Solid Biofuel &amp; Biomass Export Division
               </p>
               <p className="text-[11px] sm:text-xs text-gray-600 mt-2 max-w-md leading-relaxed">
                 Registered Export Hub: Door No. 14/280, Commercial Port Corridor, Cochin / Mumbai, India<br />
                 IEC: 0314059812 • GSTIN: 32AABCR8841M1ZX • APEDA: RCMC/DEL/2022/9902<br />
-                Email: info@richexim.com • richmount.pvt@outlook.com • Web: richexim.com
+                Email: info@richmountbiofuels.com • Web: richmountbiofuels.com
               </p>
             </div>
 
@@ -257,7 +257,7 @@ export const ProformaInvoiceView: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] font-bold text-gray-800">Authorized Export Signatory</p>
-              <p className="text-[10px] text-gray-500">Richexim Group Corporate Trade Desk</p>
+              <p className="text-[10px] text-gray-500">Richmount Biofuels Corporate Trade Desk</p>
               <div className="inline-flex items-center gap-1 text-[10px] text-[#2a6e3a] font-bold bg-[#e8f3e2] px-2 py-0.5 rounded-full mt-1">
                 <ShieldCheck className="w-3 h-3" />
                 <span>OFFICIALLY VERIFIED SEAL</span>

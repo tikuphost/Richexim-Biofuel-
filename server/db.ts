@@ -67,7 +67,24 @@ export function getDatabaseStats() {
 
   const tableCounts: Record<string, number> = {};
   if (dbInstance) {
-    const tables = ['products', 'categories', 'quotes', 'certifications', 'articles', 'careers', 'inquiries', 'chat_messages', 'chat_sessions', 'faqs', 'site_content'];
+    const tables = [
+      'products',
+      'categories',
+      'quotes',
+      'certifications',
+      'articles',
+      'careers',
+      'job_applications',
+      'inquiries',
+      'chat_messages',
+      'chat_sessions',
+      'faqs',
+      'site_content',
+      'social_links',
+      'media_assets',
+      'seo_metadata',
+      'admin_users'
+    ];
     for (const table of tables) {
       try {
         const res = dbInstance.exec(`SELECT COUNT(*) as count FROM ${table}`);
@@ -287,6 +304,46 @@ function runMigrations(db: Database) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS social_links (
+      id TEXT PRIMARY KEY,
+      platform TEXT NOT NULL,
+      label TEXT NOT NULL,
+      url TEXT NOT NULL,
+      handle TEXT,
+      enabled INTEGER DEFAULT 1,
+      sortOrder INTEGER DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS media_assets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      url TEXT NOT NULL,
+      mimeType TEXT,
+      dataUrl TEXT,
+      sizeBytes INTEGER DEFAULT 0,
+      createdAt TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_users (
+      id TEXT PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      displayName TEXT NOT NULL,
+      passwordHash TEXT NOT NULL,
+      role TEXT DEFAULT 'Admin',
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      tokenHash TEXT PRIMARY KEY,
+      userId TEXT NOT NULL,
+      username TEXT NOT NULL,
+      displayName TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      expiresAt TEXT NOT NULL
+    );
   `);
 
   // Safe migrations for chat_messages columns
@@ -319,11 +376,21 @@ function runMigrations(db: Database) {
     seedFAQs(db);
   }
 
-  // Ensure Site Content is seeded
-  const scRes = db.exec('SELECT COUNT(*) as count FROM site_content');
-  const scCount = (scRes.length > 0 && scRes[0].values.length > 0) ? Number(scRes[0].values[0][0]) : 0;
-  if (scCount === 0) {
-    seedSiteContent(db);
+  // Ensure all required site_content keys exist (INSERT OR IGNORE per key)
+  seedSiteContent(db);
+
+  // Ensure Social Media Links are seeded
+  const socialRes = db.exec('SELECT COUNT(*) as count FROM social_links');
+  const socialCount = (socialRes.length > 0 && socialRes[0].values.length > 0) ? Number(socialRes[0].values[0][0]) : 0;
+  if (socialCount === 0) {
+    seedSocialLinks(db);
+  }
+
+  // Ensure Media Assets library is seeded
+  const mediaRes = db.exec('SELECT COUNT(*) as count FROM media_assets');
+  const mediaCount = (mediaRes.length > 0 && mediaRes[0].values.length > 0) ? Number(mediaRes[0].values[0][0]) : 0;
+  if (mediaCount === 0) {
+    seedMediaAssets(db);
   }
 
   // Ensure Job Applications are seeded
@@ -338,6 +405,21 @@ function runMigrations(db: Database) {
   const chatSessCount = (chatSessRes.length > 0 && chatSessRes[0].values.length > 0) ? Number(chatSessRes[0].values[0][0]) : 0;
   if (chatSessCount === 0) {
     seedChatSessions(db);
+  }
+
+  // Migrate any legacy Richmount Exim brand strings in persisted SQLite records
+  migrateBrandToRichmountBiofuels(db);
+}
+
+function migrateBrandToRichmountBiofuels(db: Database) {
+  try {
+    db.run(`UPDATE site_content SET value = REPLACE(REPLACE(REPLACE(value, 'Richmount Exim', 'Richmount Biofuels'), 'RICHMOUNT EXIM', 'RICHMOUNT BIOFUELS'), 'exports@richmount-exim.com', 'exports@richmountbiofuels.com') WHERE value LIKE '%Richmount Exim%' OR value LIKE '%RICHMOUNT EXIM%' OR value LIKE '%richmount-exim.com%'`);
+    db.run(`UPDATE seo_metadata SET title = REPLACE(title, 'Richmount Exim', 'Richmount Biofuels'), description = REPLACE(description, 'Richmount Exim', 'Richmount Biofuels'), ogTitle = REPLACE(ogTitle, 'Richmount Exim', 'Richmount Biofuels'), ogDescription = REPLACE(ogDescription, 'Richmount Exim', 'Richmount Biofuels'), canonicalUrl = REPLACE(canonicalUrl, 'richmount-exim.com', 'richmountbiofuels.com') WHERE title LIKE '%Richmount Exim%' OR description LIKE '%Richmount Exim%' OR canonicalUrl LIKE '%richmount-exim.com%'`);
+    db.run(`UPDATE articles SET authorRole = REPLACE(authorRole, 'Richmount Exim', 'Richmount Biofuels'), content = REPLACE(content, 'Richmount Exim', 'Richmount Biofuels') WHERE authorRole LIKE '%Richmount Exim%' OR content LIKE '%Richmount Exim%'`);
+    db.run(`UPDATE faqs SET answer = REPLACE(answer, 'Richmount Exim', 'Richmount Biofuels') WHERE answer LIKE '%Richmount Exim%'`);
+    db.run(`UPDATE chat_messages SET message = REPLACE(message, 'Richmount Exim', 'Richmount Biofuels'), text = REPLACE(text, 'Richmount Exim', 'Richmount Biofuels') WHERE message LIKE '%Richmount Exim%' OR text LIKE '%Richmount Exim%'`);
+  } catch (err) {
+    console.warn('[SQLite] Brand migration skipped:', err);
   }
 }
 
@@ -1016,7 +1098,7 @@ function seedInitialData(db: Database) {
       content: 'Transitioning from Indonesian imported thermal coal (calorific 4,800-5,400 kcal/kg with 1.2% sulfur) to engineered biomass briquettes (calorific 4,500-5,000 kcal/kg with zero sulfur) is no longer solely an ESG mandate—it is now a direct bottom-line optimization. In 2026, carbon credit arbitrage combined with favorable import tariffs for renewable biomass creates net savings of $14 to $22 per metric ton of steam generated. Furthermore, the ash generated from biomass combustion contains high potassium and phosphorus values, turning boiler waste into marketable agricultural soil conditioners instead of toxic fly ash landfill liabilities.',
       category: 'Biomass Decarbonization',
       author: 'Dr. K. S. Rajasekharan',
-      authorRole: 'Chief Combustion Engineer, Richexim Group',
+      authorRole: 'Chief Combustion Engineer, Richmount Biofuels',
       date: '2026-08-28',
       readTime: '6 min read',
       status: 'Approved',
@@ -1031,7 +1113,7 @@ function seedInitialData(db: Database) {
       content: 'The 2026 southwest monsoon yielded robust coconut productivity across the Kerala, Tamil Nadu, and Karnataka agricultural corridors, stabilizing raw coconut shell feedstock prices. For activated carbon manufacturers, mature coconut shells with high lignocellulose content (over 34% lignin) are crucial for synthesizing high-surface-area micro-porous matrices (BET surface area exceeding 1,150 m²/g). Our processing facilities have locked forward contracts for 45,000 MT of raw aged shell to insulate international buyers against seasonal price fluctuations.',
       category: 'Crop & Harvest Report',
       author: 'Meera Pillai',
-      authorRole: 'Head of Agro-Supply Chain, Richmount Exim',
+      authorRole: 'Head of Agro-Supply Chain, Richmount Biofuels',
       date: '2026-08-14',
       readTime: '5 min read',
       status: 'Approved',
@@ -1043,7 +1125,7 @@ function seedInitialData(db: Database) {
       title: 'Optimizing Fluidized Bed Combustion (FBC) with Custom Multi-Source Agro Blends',
       slug: 'optimizing-fbc-boilers-multi-source-agro-blends',
       excerpt: 'Preventing bed agglomeration and alkali slagging by adjusting silica-to-potassium ratios in composite biomass formulations.',
-      content: 'Single-source agricultural biomass fuels like 100% rice husk or 100% bagasse often lead to severe bed sintering and refractory erosion due to low ash fusion temperatures (<1,050°C). By formulating a calibrated blend of wood chips, groundnut shells, and coconut charcoal fines, Richmount Exim creates composite fuels with elevated ash softening temperatures (>1,280°C). This study outlines the precise mass-balance formulations that allow multi-megawatt industrial boilers to operate continuously without unplanned deslagging shutdowns.',
+      content: 'Single-source agricultural biomass fuels like 100% rice husk or 100% bagasse often lead to severe bed sintering and refractory erosion due to low ash fusion temperatures (<1,050°C). By formulating a calibrated blend of wood chips, groundnut shells, and coconut charcoal fines, Richmount Biofuels creates composite fuels with elevated ash softening temperatures (>1,280°C). This study outlines the precise mass-balance formulations that allow multi-megawatt industrial boilers to operate continuously without unplanned deslagging shutdowns.',
       category: 'Boiler Efficiency',
       author: 'R. Balakrishnan',
       authorRole: 'Technical Services Director',
@@ -1058,10 +1140,10 @@ function seedInitialData(db: Database) {
       title: 'Navigating New European Union CBAM (Carbon Border Adjustment Mechanism) Regulations for Importers',
       slug: 'eu-cbam-biomass-export-compliance-2026',
       excerpt: 'Detailed compliance checklist for European industrial procurement managers importing certified carbon-neutral bio-commodities.',
-      content: 'With the full enforcement phase of the EU Carbon Border Adjustment Mechanism (CBAM), European importers must report verified embedded emissions for energy-intensive sectors like steel, fertilizers, and foundries. Utilizing Richmount Exim’s ISO 14001 and SGS-audited carbon-neutral biofuels enables EU enterprises to submit certified zero-emission fuel documentation, eliminating punitive border equalization levies.',
+      content: 'With the full enforcement phase of the EU Carbon Border Adjustment Mechanism (CBAM), European importers must report verified embedded emissions for energy-intensive sectors like steel, fertilizers, and foundries. Utilizing Richmount Biofuels’ ISO 14001 and SGS-audited carbon-neutral biofuels enables EU enterprises to submit certified zero-emission fuel documentation, eliminating punitive border equalization levies.',
       category: 'Global Supply Chain',
       author: 'Alexander Sterling',
-      authorRole: 'International Trade Counsel, Richexim Group',
+      authorRole: 'International Trade Counsel, Richmount Biofuels',
       date: '2026-07-15',
       readTime: '7 min read',
       status: 'Approved',
@@ -1265,8 +1347,8 @@ function seedInitialData(db: Database) {
     {
       id: 'msg-1',
       sender: 'agent',
-      senderName: 'Richexim Export Trade Assistant',
-      text: 'Welcome to Richmount Exim! I can help you compute instant freight estimates, examine moisture & calorific specifications, or request lab samples. What commodity can I help you evaluate today?',
+      senderName: 'Richmount Biofuels Trade Assistant',
+      text: 'Welcome to Richmount Biofuels! I can help you compute instant freight estimates, examine moisture & calorific specifications, or request lab samples. What commodity can I help you evaluate today?',
       timestamp: new Date().toISOString(),
       suggestedPrompts: JSON.stringify([
         'What is the calorific value of your Coconut Briquettes?',
@@ -1291,79 +1373,79 @@ function seedSEOMetadata(db: Database) {
     {
       pageKey: 'about',
       pageName: 'About Us',
-      title: 'About Us | Richmount Metallic & Allied Exporters - Richexim Group',
-      description: 'Discover Richmount Exim, premier export subsidiary of Richexim Group since 1994. Global suppliers of high-calorific industrial biomass briquettes, torrefied pellets, and coconut shell carbon.',
-      keywords: 'biomass exporter India, Richexim Group subsidiary, industrial biofuel exporter, torrefied bio-coal, coconut shell charcoal, ISO 9001 certified exporter',
-      ogTitle: 'About Us - Richmount Metallic & Allied Exporters (Richexim Group)',
-      ogDescription: 'Trusted supplier of industrial biomass solid fuels to 28+ countries with ISO 9001:2015 accreditation, deep-water port processing, and ASTM/SGS certified quality.',
+      title: 'About Us | Richmount Biofuels - Industrial Biomass & Green Energy',
+      description: 'Discover Richmount Biofuels, premier industrial biomass exporter supplying high-calorific biomass briquettes, torrefied pellets, and coconut shell carbon globally.',
+      keywords: 'biomass exporter India, Richmount Biofuels, industrial biofuel exporter, torrefied bio-coal, coconut shell charcoal, ISO 9001 certified exporter',
+      ogTitle: 'About Us - Richmount Biofuels',
+      ogDescription: 'Trusted supplier of industrial biomass solid fuels to 30+ countries with ISO 9001:2015 accreditation, deep-water port processing, and ASTM/SGS certified quality.',
       ogImage: './images/hero-export-port.jpg',
       twitterCard: 'summary_large_image',
-      canonicalUrl: 'https://www.richmount-exim.com/about',
+      canonicalUrl: 'https://www.richmountbiofuels.com/about',
       updatedAt: new Date().toISOString()
     },
     {
       pageKey: 'blog',
       pageName: 'Industry Intelligence & Blog',
-      title: 'Biomass & Carbon Intelligence Whitepapers | Richmount Exim',
+      title: 'Biomass & Carbon Intelligence Whitepapers | Richmount Biofuels',
       description: 'Read authoritative engineering whitepapers on EU CBAM 2026 directives, boiler slagging mitigation chemistry, ocean freight hedging, and GCV vs NCV calorific trade economics.',
       keywords: 'biomass trade blog, EU CBAM compliance, industrial boiler slagging, agro-biomass briquettes, CIF FOB maritime logistics, bio-coal research',
-      ogTitle: 'Biomass Fuels, Carbon Tariffs & Global Trade Whitepapers | Richmount',
-      ogDescription: 'Technical combustion analyses, regulatory forecasts (CBAM & EUDR), ocean logistics benchmarks, and commodity pricing intelligence by Richexim trade engineering.',
+      ogTitle: 'Biomass Fuels, Carbon Tariffs & Global Trade Whitepapers | Richmount Biofuels',
+      ogDescription: 'Technical combustion analyses, regulatory forecasts (CBAM & EUDR), ocean logistics benchmarks, and commodity pricing intelligence by Richmount Biofuels engineering.',
       ogImage: './images/wood-pellets-briquettes.jpg',
       twitterCard: 'summary_large_image',
-      canonicalUrl: 'https://www.richmount-exim.com/blog',
+      canonicalUrl: 'https://www.richmountbiofuels.com/blog',
       updatedAt: new Date().toISOString()
     },
     {
       pageKey: 'product',
       pageName: 'Export Commodity Catalog',
-      title: 'Export Commodity Catalog & Technical Specifications | Richmount Exim',
+      title: 'Export Commodity Catalog & Technical Specifications | Richmount Biofuels',
       description: 'Explore high-density industrial biomass briquettes, torrefied bio-coal pellets (7,500+ kcal/kg), and metallurgical coconut shell charcoal. Direct bulk export from JNPT Mumbai.',
       keywords: 'sawdust briquettes 90mm, groundnut shell briquettes, torrefied wood pellets, coconut charcoal lumps, mustard husk biomass, industrial solid fuel export',
-      ogTitle: 'Export Commodity Catalog & Technical Specifications | Richmount Exim',
+      ogTitle: 'Export Commodity Catalog & Technical Specifications | Richmount Biofuels',
       ogDescription: 'Engineered high-calorific solid fuels with proximate analysis, SGS inspection reports, moisture < 8%, and flexible FCL container packaging.',
       ogImage: './images/wood-pellets-briquettes.jpg',
       twitterCard: 'summary_large_image',
-      canonicalUrl: 'https://www.richmount-exim.com/products',
+      canonicalUrl: 'https://www.richmountbiofuels.com/products',
       updatedAt: new Date().toISOString()
     },
     {
       pageKey: 'home',
       pageName: 'Home Page',
-      title: 'Richmount Metallic & Allied Exporters | Global Industrial Biomass Solutions',
-      description: 'Leading Indian exporter of densified agro-biomass briquettes, torrefied pellets, and carbonized coconut charcoal. Certified for EU CBAM compliance and ASTM standards.',
-      keywords: 'industrial biomass exporters, bio-coal briquettes, coconut shell charcoal, Richexim Group, CIF Rotterdam biomass, JNPT Mumbai export',
-      ogTitle: 'Richmount Metallic & Allied Exporters - Renewable Energy & Solid Fuels',
+      title: 'Richmount Biofuels | Global Industrial Biomass & Green Energy Solutions',
+      description: 'Leading exporter of densified agro-biomass briquettes, torrefied pellets, and carbonized coconut charcoal. Certified for EU CBAM compliance and ASTM standards.',
+      keywords: 'industrial biomass exporters, bio-coal briquettes, coconut shell charcoal, Richmount Biofuels, CIF Rotterdam biomass, JNPT Mumbai export',
+      ogTitle: 'Richmount Biofuels - Industrial Biomass & Green Energy Solutions',
       ogDescription: 'Supplying high-efficiency biomass solid fuels to thermal power plants, cement kilns, and foundries across Europe, Middle East, and Asia.',
       ogImage: './images/hero-export-port.jpg',
       twitterCard: 'summary_large_image',
-      canonicalUrl: 'https://www.richmount-exim.com/',
+      canonicalUrl: 'https://www.richmountbiofuels.com/',
       updatedAt: new Date().toISOString()
     },
     {
       pageKey: 'careers',
       pageName: 'Careers & Opportunities',
-      title: 'Careers & Global Trade Positions | Richmount Exim',
-      description: 'Join the international supply chain and export logistics desk at Richmount Exim. Explore opportunities in maritime chartering, quality control, and cross-border trade.',
-      keywords: 'careers in export, international trade jobs, maritime logistics career, biomass engineering jobs, Richexim hiring',
-      ogTitle: 'Careers & Global Trade Positions | Richmount Exim',
-      ogDescription: 'Advance your career in global sustainable fuel commodities and cross-border trade operations with Richexim Group.',
+      title: 'Careers & Global Trade Positions | Richmount Biofuels',
+      description: 'Join the international supply chain and export logistics desk at Richmount Biofuels. Explore opportunities in maritime chartering, quality control, and cross-border trade.',
+      keywords: 'careers in export, international trade jobs, maritime logistics career, biomass engineering jobs, Richmount Biofuels hiring',
+      ogTitle: 'Careers & Global Trade Positions | Richmount Biofuels',
+      ogDescription: 'Advance your career in global sustainable fuel commodities and cross-border trade operations with Richmount Biofuels.',
       ogImage: './images/hero-export-port.jpg',
       twitterCard: 'summary_large_image',
-      canonicalUrl: 'https://www.richmount-exim.com/careers',
+      canonicalUrl: 'https://www.richmountbiofuels.com/careers',
       updatedAt: new Date().toISOString()
     },
     {
       pageKey: 'faq',
       pageName: 'Frequently Asked Questions',
-      title: 'International Buyer FAQ & Trade Inquiries | Richmount Exim',
+      title: 'International Buyer FAQ & Trade Inquiries | Richmount Biofuels',
       description: 'Frequently asked questions regarding ocean freight logistics, Incoterms (CIF vs FOB), SGS quality assay certificates, LC payments, and CBAM carbon certificates.',
       keywords: 'biomass export FAQ, Incoterms CIF FOB, biomass lab test COA, letter of credit payment, EU CBAM regulation',
-      ogTitle: 'International Trade & Quality Assurance FAQ | Richmount Exim',
+      ogTitle: 'International Trade & Quality Assurance FAQ | Richmount Biofuels',
       ogDescription: 'Clear answers on biomass technical specifications, ocean container stuffing, proforma quotations, and contract compliance.',
       ogImage: './images/activated-carbon-lab.jpg',
       twitterCard: 'summary_large_image',
-      canonicalUrl: 'https://www.richmount-exim.com/faq',
+      canonicalUrl: 'https://www.richmountbiofuels.com/faq',
       updatedAt: new Date().toISOString()
     }
   ];
@@ -1460,8 +1542,8 @@ function seedChatSessions(db: Database) {
       sender: 'agent',
       senderName: 'Sarah Jenkins (Senior Trade Desk)',
       senderAvatar: 'SJ',
-      message: 'Greetings Herr Weber! Richmount Exim supplies ENplus-A1 aligned 6mm pellets manufactured from sustainably harvested virgin pine and hardwood residues. Ash content is rigorously maintained below 0.65%.',
-      text: 'Greetings Herr Weber! Richmount Exim supplies ENplus-A1 aligned 6mm pellets manufactured from sustainably harvested virgin pine and hardwood residues. Ash content is rigorously maintained below 0.65%.',
+      message: 'Greetings Herr Weber! Richmount Biofuels supplies ENplus-A1 aligned 6mm pellets manufactured from sustainably harvested virgin pine and hardwood residues. Ash content is rigorously maintained below 0.65%.',
+      text: 'Greetings Herr Weber! Richmount Biofuels supplies ENplus-A1 aligned 6mm pellets manufactured from sustainably harvested virgin pine and hardwood residues. Ash content is rigorously maintained below 0.65%.',
       timestamp: '2026-09-09T18:35:00.000Z',
       read: 1,
       attachments: JSON.stringify(['COA-Wood-Pellets-ENplus-A1.pdf'])
@@ -1624,7 +1706,7 @@ function seedFAQs(db: Database) {
       id: 'faq-7',
       category: 'EU Regulations',
       question: 'Are your biomass fuels compliant with EU CBAM (Carbon Border Adjustment Mechanism) & EUDR?',
-      answer: 'Yes. All Richmount Exim solid biofuels are sourced from certified agricultural residuals and sawmill co-products without deforestation risk. We provide comprehensive carbon accounting dossiers specifying embedded emissions data per Metric Ton, ensuring seamless compliance with European Union CBAM transitional registries and EUDR timber traceability standards.',
+      answer: 'Yes. All Richmount Biofuels solid biofuels are sourced from certified agricultural residuals and sawmill co-products without deforestation risk. We provide comprehensive carbon accounting dossiers specifying embedded emissions data per Metric Ton, ensuring seamless compliance with European Union CBAM transitional registries and EUDR timber traceability standards.',
       tags: JSON.stringify(['CBAM', 'EUDR', 'Carbon Footprint', 'Decarbonization', 'Europe'])
     },
     {
@@ -1640,6 +1722,91 @@ function seedFAQs(db: Database) {
     db.run(
       'INSERT OR REPLACE INTO faqs (id, category, question, answer, tags) VALUES (?, ?, ?, ?, ?)',
       [f.id, f.category, f.question, f.answer, f.tags]
+    );
+  }
+}
+
+function seedSocialLinks(db: Database) {
+  const initialSocials = [
+    {
+      id: 'soc-linkedin',
+      platform: 'linkedin',
+      label: 'LinkedIn',
+      url: 'https://www.linkedin.com/company/richmount-biofuels',
+      handle: '@richmount-biofuels',
+      enabled: 1,
+      sortOrder: 1
+    },
+    {
+      id: 'soc-whatsapp',
+      platform: 'whatsapp',
+      label: 'WhatsApp Trade Desk',
+      url: 'https://wa.me/918921517645',
+      handle: '+91 8921517645',
+      enabled: 1,
+      sortOrder: 2
+    },
+    {
+      id: 'soc-youtube',
+      platform: 'youtube',
+      label: 'YouTube',
+      url: 'https://www.youtube.com/@richmountbiofuels',
+      handle: '@richmountbiofuels',
+      enabled: 1,
+      sortOrder: 3
+    },
+    {
+      id: 'soc-instagram',
+      platform: 'instagram',
+      label: 'Instagram',
+      url: 'https://www.instagram.com/richmountbiofuels',
+      handle: '@richmountbiofuels',
+      enabled: 1,
+      sortOrder: 4
+    },
+    {
+      id: 'soc-facebook',
+      platform: 'facebook',
+      label: 'Facebook',
+      url: 'https://www.facebook.com/richmountbiofuels',
+      handle: 'Richmount Biofuels',
+      enabled: 1,
+      sortOrder: 5
+    },
+    {
+      id: 'soc-x',
+      platform: 'x',
+      label: 'X (Twitter)',
+      url: 'https://x.com/richmountfuels',
+      handle: '@richmountfuels',
+      enabled: 0,
+      sortOrder: 6
+    }
+  ];
+
+  for (const s of initialSocials) {
+    db.run(
+      'INSERT OR IGNORE INTO social_links (id, platform, label, url, handle, enabled, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [s.id, s.platform, s.label, s.url, s.handle, s.enabled, s.sortOrder]
+    );
+  }
+}
+
+function seedMediaAssets(db: Database) {
+  const now = new Date().toISOString();
+  const defaults = [
+    { id: 'media-hero-port', name: 'Bulk Export Maritime Port', category: 'Hero Banner', url: './images/hero-export-port.jpg', mimeType: 'image/jpeg', sizeBytes: 185000 },
+    { id: 'media-pellets', name: 'Industrial Wood Pellets & Briquettes', category: 'Products', url: './images/wood-pellets-briquettes.jpg', mimeType: 'image/jpeg', sizeBytes: 162000 },
+    { id: 'media-charcoal', name: 'Coconut Shell Charcoal Briquettes', category: 'Products', url: './images/coconut-charcoal.jpg', mimeType: 'image/jpeg', sizeBytes: 158000 },
+    { id: 'media-agro', name: 'Agro Biomass Husks & Shells', category: 'Products', url: './images/agro-biomass-husks.jpg', mimeType: 'image/jpeg', sizeBytes: 171000 },
+    { id: 'media-lab', name: 'Activated Carbon & Lab Analysis', category: 'Quality & Lab', url: './images/activated-carbon-lab.jpg', mimeType: 'image/jpeg', sizeBytes: 149000 },
+    { id: 'media-blends', name: 'Engineered Biomass Fuel Blends', category: 'Services', url: './images/biomass-energy-blends.jpg', mimeType: 'image/jpeg', sizeBytes: 164000 }
+  ];
+
+  for (const m of defaults) {
+    db.run(
+      'INSERT OR IGNORE INTO media_assets (id, name, category, url, mimeType, dataUrl, sizeBytes, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [m.id, m.name, m.category, m.url, m.mimeType, '', m.sizeBytes, now]
     );
   }
 }
@@ -1679,17 +1846,452 @@ function seedSiteContent(db: Database) {
   ];
 
   const initialCompanyInfo = {
-    groupName: 'Richexim Group',
-    foundingYear: '2014',
+    companyName: 'Richmount Biofuels',
+    groupName: 'Richmount Biofuels',
+    foundingYear: '1994',
     hqAddress: 'Richmount Tower, Export Promotion Industrial Park, Kochi / Mumbai Port Hub, India',
-    phone: '+91 (0) 22 6890 4400',
-    email: 'exports@richmount-exim.com',
-    whatsapp: '+91 98401 23456',
-    tagline: 'Leading Global Biomass Energy & Clean Carbon Exporters',
+    phone: '+91 8921517645',
+    email: 'exports@richmountbiofuels.com',
+    whatsapp: '+91 8921517645',
+    tagline: 'Industrial Biomass & Green Energy Solutions',
     mission: 'Empowering global heavy industries to decarbonize steam and metallurgical processes with audited, zero-deforestation solid bio-commodities.'
   };
 
-  db.run('INSERT OR REPLACE INTO site_content (key, value) VALUES (?, ?)', ['heroSlides', JSON.stringify(initialHeroSlides)]);
-  db.run('INSERT OR REPLACE INTO site_content (key, value) VALUES (?, ?)', ['companyInfo', JSON.stringify(initialCompanyInfo)]);
+  const initialMetrics = {
+    annualTonnage: '65,500+ MT',
+    countriesExported: '30+',
+    clientsServed: '300+',
+    yearsExperience: '30+ Yrs'
+  };
+
+  const initialSectionVisibility = {
+    sections: {
+      heroBanner: true,
+      heroMetrics: true,
+      products: true,
+      customBlends: true,
+      about: true,
+      quality: true,
+      blog: true,
+      careers: true,
+      faq: true,
+      contact: true,
+      liveChat: true
+    },
+    components: {
+      heroSpotlight: true,
+      socialMediaIcons: true,
+      projects: true,
+      services: true,
+      clients: true,
+      teamMembers: true,
+      rfqButton: true,
+      whatsappButton: true
+    }
+  };
+
+  const initialTeamMembers = [
+    {
+      id: 'team-1',
+      name: 'Rajeshwar K. Menon',
+      role: 'Managing Director & Chief Trade Architect',
+      bio: '28+ years leading international industrial commodity logistics, port infrastructure, and multi-continent solid biofuel supply chains.',
+      expertise: 'Bulk Export, Incoterms & Freight Hedging',
+      imageUrl: ''
+    },
+    {
+      id: 'team-2',
+      name: 'Dr. Evelyn Martinez-Dass',
+      role: 'Chief Quality Officer & Head of Calorimetry',
+      bio: 'PhD in Biomass Chemistry overseeing ASTM D5865 bomb calorimetry, elemental analysis, and SGS pre-shipment quality audits.',
+      expertise: 'Fuel Chemistry, ISO 17225 & CBAM Audits',
+      imageUrl: ''
+    },
+    {
+      id: 'team-3',
+      name: 'Alok N. Varma',
+      role: 'Head of Global Supply Chain & Port Operations',
+      bio: 'Directs high-volume container stuffing, moisture-barrier packing, and vessel chartering across JNPT Mumbai, Cochin, and Mundra ports.',
+      expertise: 'Maritime Chartering & FCL/Breakbulk Logistics',
+      imageUrl: ''
+    }
+  ];
+
+  const initialProjects = [
+    {
+      id: 'proj-1',
+      title: '18,000 MT/yr District Heating Biomass Supply',
+      clientRegion: 'Rotterdam & Northern Europe',
+      commodity: 'ENplus-Aligned 6mm Wood Pellets',
+      impact: 'Reduced client Scope 1 coal emissions by 31,400 MT CO2e annually under EU CBAM.',
+      year: '2025',
+      imageUrl: './images/hero-export-port.jpg'
+    },
+    {
+      id: 'proj-2',
+      title: 'Anti-Clinker CFBC Boiler Fuel Transition',
+      clientRegion: 'Gujarat & Western India Industrial Corridor',
+      commodity: 'Custom 60:40 Groundnut & Wood Blend',
+      impact: 'Eliminated furnace bed sintering and raised ash fusion temperature above 1,280°C.',
+      year: '2025',
+      imageUrl: './images/biomass-energy-blends.jpg'
+    },
+    {
+      id: 'proj-3',
+      title: 'High-Iodine Coconut Carbon Municipal Filtration',
+      clientRegion: 'Tokyo & Osaka, Japan',
+      commodity: 'Steam-Activated Granular Carbon (1,150 mg/g)',
+      impact: 'Delivered 99.2% de-chlorination efficiency with >98.5% ball-pan hardness.',
+      year: '2026',
+      imageUrl: './images/activated-carbon-lab.jpg'
+    }
+  ];
+
+  const initialClients = [
+    { id: 'cli-1', name: 'Nordic Thermal Power Utilities', sector: 'District Heating & CHP', region: 'Europe' },
+    { id: 'cli-2', name: 'Continental Cement & Kiln Group', sector: 'Cement Precalciners', region: 'EU & MENA' },
+    { id: 'cli-3', name: 'Nippon Municipal Water Works', sector: 'Filtration & Activated Carbon', region: 'Japan' },
+    { id: 'cli-4', name: 'Gulf Industrial Steam Terminals', sector: 'Food & Petrochemical Boilers', region: 'UAE & Oman' },
+    { id: 'cli-5', name: 'Apex Automotive Iron Foundries', sector: 'Metallurgical Recarburizers', region: 'South Asia' },
+    { id: 'cli-6', name: 'Mediterranean Textile Dyeing Mills', sector: 'AFBC Process Steam', region: 'Turkey & Greece' }
+  ];
+
+  const initialServices = [
+    {
+      id: 'srv-1',
+      title: 'Boiler-Matched Custom Fuel Formulation',
+      summary: 'Tailored GCV, particle size, and alkali-controlled blends engineered for FBC, AFBC, CFBC, and traveling-grate stoker boilers.',
+      highlight: 'Ash Fusion > 1,280°C'
+    },
+    {
+      id: 'srv-2',
+      title: 'Independent Pre-Shipment Lab Assay (SGS / BV)',
+      summary: 'ASTM D5865 bomb calorimetry, moisture verification, and legalized Certificates of Analysis before container sealing.',
+      highlight: '100% Lot Traceability'
+    },
+    {
+      id: 'srv-3',
+      title: 'Ocean Freight, Desiccant Packing & Chartering',
+      summary: 'FCL 20ft/40ft HC containerization with moisture-barrier jumbo bags, ISPM-15 pallets, and CIF/FOB/CFR door-to-port contracts.',
+      highlight: '30+ Destination Ports'
+    },
+    {
+      id: 'srv-4',
+      title: 'EU CBAM & Zero-Deforestation Carbon Dossiers',
+      summary: 'Verified agricultural-residue chain-of-custody documentation simplifying European carbon border compliance.',
+      highlight: 'CBAM & EUDR Ready'
+    }
+  ];
+
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['heroSlides', JSON.stringify(initialHeroSlides)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['companyInfo', JSON.stringify(initialCompanyInfo)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['metrics', JSON.stringify(initialMetrics)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['sectionVisibility', JSON.stringify(initialSectionVisibility)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['teamMembers', JSON.stringify(initialTeamMembers)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['projects', JSON.stringify(initialProjects)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['clients', JSON.stringify(initialClients)]);
+  db.run('INSERT OR IGNORE INTO site_content (key, value) VALUES (?, ?)', ['services', JSON.stringify(initialServices)]);
+}
+
+function escapeMySqlValue(val: unknown): string {
+  if (val === null || val === undefined) return 'NULL';
+  if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'NULL';
+  const str = String(val)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\0/g, '');
+  return `'${str}'`;
+}
+
+export function exportDatabaseAsMySql(db: Database): string {
+  const lines: string[] = [
+    '-- ============================================================================',
+    '-- Richmount Biofuels — Hostinger Shared Business MySQL / MariaDB Export',
+    `-- Generated: ${new Date().toISOString()}`,
+    '-- Import this file directly via Hostinger hPanel -> phpMyAdmin -> Import',
+    '-- ============================================================================',
+    'SET NAMES utf8mb4;',
+    'SET FOREIGN_KEY_CHECKS = 0;',
+    ''
+  ];
+
+  const ddl = `
+CREATE TABLE IF NOT EXISTS categories (
+  id VARCHAR(100) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(255) NOT NULL,
+  iconName VARCHAR(100),
+  description TEXT,
+  productCount INT DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS products (
+  id VARCHAR(100) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  category VARCHAR(255) NOT NULL,
+  subCategory VARCHAR(255),
+  code VARCHAR(100) NOT NULL,
+  hsCode VARCHAR(100) NOT NULL,
+  calorificValue VARCHAR(120),
+  calorificMin DOUBLE,
+  calorificMax DOUBLE,
+  moisture VARCHAR(100),
+  ashContent VARCHAR(100),
+  bulkDensity VARCHAR(100),
+  fixedCarbon VARCHAR(100),
+  volatileMatter VARCHAR(100),
+  particleSize VARCHAR(120),
+  minOrderQty DOUBLE,
+  basePriceUSD DOUBLE,
+  packagingOptions LONGTEXT,
+  harvestSeason VARCHAR(255),
+  origin VARCHAR(255),
+  applications LONGTEXT,
+  description LONGTEXT,
+  inStock TINYINT(1) DEFAULT 1,
+  featured TINYINT(1) DEFAULT 0,
+  gradeTier VARCHAR(120),
+  imageUrl LONGTEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS quotes (
+  id VARCHAR(100) PRIMARY KEY,
+  quoteNumber VARCHAR(100) NOT NULL,
+  createdAt VARCHAR(64) NOT NULL,
+  buyerName VARCHAR(255) NOT NULL,
+  buyerCompany VARCHAR(255) NOT NULL,
+  buyerEmail VARCHAR(255) NOT NULL,
+  buyerPhone VARCHAR(100),
+  buyerCountry VARCHAR(120),
+  destinationPort VARCHAR(255),
+  incoterm VARCHAR(40),
+  items LONGTEXT,
+  subtotalUSD DOUBLE,
+  freightCostUSD DOUBLE,
+  insuranceCostUSD DOUBLE,
+  inspectionFeeUSD DOUBLE,
+  discountUSD DOUBLE,
+  totalUSD DOUBLE,
+  status VARCHAR(80),
+  notes LONGTEXT,
+  paymentTerms VARCHAR(255),
+  estimatedDeliveryWeeks INT,
+  validUntil VARCHAR(64),
+  assignedManager VARCHAR(255)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS certifications (
+  id VARCHAR(100) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  issuer VARCHAR(255) NOT NULL,
+  code VARCHAR(100) NOT NULL,
+  issueDate VARCHAR(64),
+  validUntil VARCHAR(64),
+  accreditedBody VARCHAR(255),
+  category VARCHAR(120),
+  description TEXT,
+  badgeCode VARCHAR(120),
+  documentNumber VARCHAR(120)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS articles (
+  id VARCHAR(100) PRIMARY KEY,
+  title VARCHAR(500) NOT NULL,
+  slug VARCHAR(255) NOT NULL,
+  excerpt TEXT,
+  content LONGTEXT,
+  category VARCHAR(120),
+  author VARCHAR(255),
+  authorRole VARCHAR(255),
+  date VARCHAR(64),
+  readTime VARCHAR(64),
+  status VARCHAR(64),
+  tags LONGTEXT,
+  views INT DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS careers (
+  id VARCHAR(100) PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  department VARCHAR(120),
+  location VARCHAR(255),
+  type VARCHAR(80),
+  experience VARCHAR(120),
+  description LONGTEXT,
+  requirements LONGTEXT,
+  responsibilities LONGTEXT,
+  active TINYINT(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS job_applications (
+  id VARCHAR(100) PRIMARY KEY,
+  jobId VARCHAR(100),
+  jobTitle VARCHAR(255),
+  applicantName VARCHAR(255),
+  email VARCHAR(255),
+  phone VARCHAR(100),
+  experienceYears DOUBLE,
+  coverLetter LONGTEXT,
+  portfolioUrl VARCHAR(500),
+  submittedAt VARCHAR(64),
+  status VARCHAR(80)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS inquiries (
+  id VARCHAR(100) PRIMARY KEY,
+  fullName VARCHAR(255),
+  email VARCHAR(255),
+  phone VARCHAR(100),
+  company VARCHAR(255),
+  country VARCHAR(120),
+  subject VARCHAR(500),
+  message LONGTEXT,
+  productInterest VARCHAR(255),
+  createdAt VARCHAR(64),
+  status VARCHAR(80)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_sessions (
+  id VARCHAR(100) PRIMARY KEY,
+  contactIdentifier VARCHAR(255),
+  customerName VARCHAR(255),
+  customerEmail VARCHAR(255),
+  customerCompany VARCHAR(255),
+  customerCountry VARCHAR(120),
+  status VARCHAR(64) DEFAULT 'active',
+  priority VARCHAR(64) DEFAULT 'normal',
+  tags LONGTEXT,
+  adminNotes LONGTEXT,
+  assignedAgent VARCHAR(255),
+  lastMessageText LONGTEXT,
+  lastMessageTime VARCHAR(64),
+  unreadAdminCount INT DEFAULT 0,
+  unreadCustomerCount INT DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id VARCHAR(100) PRIMARY KEY,
+  sessionId VARCHAR(100),
+  sender VARCHAR(64),
+  senderName VARCHAR(255),
+  senderAvatar VARCHAR(64),
+  message LONGTEXT,
+  text LONGTEXT,
+  timestamp VARCHAR(64),
+  \`read\` TINYINT(1) DEFAULT 0,
+  attachments LONGTEXT,
+  suggestedPrompts LONGTEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS seo_metadata (
+  pageKey VARCHAR(100) PRIMARY KEY,
+  pageName VARCHAR(255) NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  description TEXT NOT NULL,
+  keywords TEXT,
+  ogTitle VARCHAR(500),
+  ogDescription TEXT,
+  ogImage LONGTEXT,
+  twitterCard VARCHAR(64) DEFAULT 'summary_large_image',
+  canonicalUrl VARCHAR(500),
+  updatedAt VARCHAR(64)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS faqs (
+  id VARCHAR(100) PRIMARY KEY,
+  category VARCHAR(120) NOT NULL,
+  question TEXT NOT NULL,
+  answer LONGTEXT NOT NULL,
+  tags LONGTEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS site_content (
+  \`key\` VARCHAR(120) PRIMARY KEY,
+  value LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS social_links (
+  id VARCHAR(100) PRIMARY KEY,
+  platform VARCHAR(64) NOT NULL,
+  label VARCHAR(120) NOT NULL,
+  url VARCHAR(500) NOT NULL,
+  handle VARCHAR(255),
+  enabled TINYINT(1) DEFAULT 1,
+  sortOrder INT DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS media_assets (
+  id VARCHAR(100) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  category VARCHAR(120) NOT NULL,
+  url LONGTEXT NOT NULL,
+  mimeType VARCHAR(120),
+  dataUrl LONGTEXT,
+  sizeBytes INT DEFAULT 0,
+  createdAt VARCHAR(64) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id VARCHAR(100) PRIMARY KEY,
+  username VARCHAR(255) UNIQUE NOT NULL,
+  displayName VARCHAR(255) NOT NULL,
+  passwordHash VARCHAR(512) NOT NULL,
+  role VARCHAR(64) DEFAULT 'Admin',
+  createdAt VARCHAR(64) NOT NULL,
+  updatedAt VARCHAR(64) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  tokenHash VARCHAR(128) PRIMARY KEY,
+  userId VARCHAR(100) NOT NULL,
+  username VARCHAR(255) NOT NULL,
+  displayName VARCHAR(255) NOT NULL,
+  createdAt VARCHAR(64) NOT NULL,
+  expiresAt VARCHAR(64) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+  lines.push(ddl.trim(), '');
+
+  const exportTables = [
+    'categories',
+    'products',
+    'quotes',
+    'certifications',
+    'articles',
+    'careers',
+    'job_applications',
+    'inquiries',
+    'chat_sessions',
+    'chat_messages',
+    'seo_metadata',
+    'faqs',
+    'site_content',
+    'social_links',
+    'media_assets',
+    'admin_users'
+  ];
+
+  for (const table of exportTables) {
+    try {
+      const res = db.exec(`SELECT * FROM ${table}`);
+      if (res.length === 0 || res[0].values.length === 0) continue;
+      const cols = res[0].columns;
+      const colList = cols.map((c) => `\`${c}\``).join(', ');
+      lines.push(`-- Data for table \`${table}\``);
+      for (const row of res[0].values) {
+        const vals = row.map((v) => escapeMySqlValue(v)).join(', ');
+        lines.push(`REPLACE INTO \`${table}\` (${colList}) VALUES (${vals});`);
+      }
+      lines.push('');
+    } catch {
+      // Skip empty/unavailable table
+    }
+  }
+
+  lines.push('SET FOREIGN_KEY_CHECKS = 1;');
+  return lines.join('\n');
 }
 

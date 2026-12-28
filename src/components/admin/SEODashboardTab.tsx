@@ -116,7 +116,7 @@ export const SEODashboardTab: React.FC = () => {
   const handleOptimizeKeywords = () => {
     let additions = '';
     if (selectedPageKey === 'about') {
-      additions = ', Richexim subsidiary, export trade credentials, ISO 9001:2015 biomass, bulk container chartering, JNPT FOB suppliers';
+      additions = ', Richmount Biofuels, export trade credentials, ISO 9001:2015 biomass, bulk container chartering, JNPT FOB suppliers';
     } else if (selectedPageKey === 'blog') {
       additions = ', EU CBAM carbon tariffs, boiler clinker prevention, biomass ocean freight hedging, GCV calorific economics, agro-pellet whitepapers';
     } else if (selectedPageKey === 'product') {
@@ -565,10 +565,10 @@ export const SEODashboardTab: React.FC = () => {
                   R
                 </div>
                 <div className="truncate">
-                  <span className="text-[#202124] font-medium">Richmount Exim</span>
+                  <span className="text-[#202124] font-medium">Richmount Biofuels</span>
                   <span className="text-gray-400 mx-1">•</span>
                   <span className="text-gray-500 text-[11px] truncate">
-                    {formData.canonicalUrl || `https://www.richmount-exim.com/${selectedPageKey}`}
+                    {formData.canonicalUrl || `https://www.richmountbiofuels.com/${selectedPageKey}`}
                   </span>
                 </div>
               </div>

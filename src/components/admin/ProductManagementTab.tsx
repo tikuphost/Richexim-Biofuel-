@@ -20,7 +20,8 @@ import {
   FileText,
   Lock,
   SlidersHorizontal,
-  Info
+  Info,
+  Upload
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CommodityProduct } from '../../types';
@@ -36,8 +37,9 @@ export const ProductManagementTab: React.FC = () => {
     deleteProduct,
     updateProductPrice,
     updateProductStock,
-    currentUser,
-    switchRole
+    adminAuth,
+    mediaAssets,
+    uploadMediaAsset
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -47,6 +49,7 @@ export const ProductManagementTab: React.FC = () => {
   const [editingProduct, setEditingProduct] = useState<CommodityProduct | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [specPreviewProduct, setSpecPreviewProduct] = useState<CommodityProduct | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Form state
   const initialFormState: Partial<CommodityProduct> = {
@@ -81,8 +84,8 @@ export const ProductManagementTab: React.FC = () => {
   const [applicationsInput, setApplicationsInput] = useState(initialFormState.applications?.join(', ') || '');
   const [quickPriceMap, setQuickPriceMap] = useState<Record<string, number>>({});
 
-  // Strict Admin Gate: If currentUser is not Admin, enforce strict access prevention
-  if (currentUser.role !== 'Admin') {
+  // Strict Admin Gate: enforce server-verified authentication
+  if (!adminAuth.authenticated) {
     return (
       <div className="bg-white rounded-3xl p-8 border border-red-200 shadow-sm text-center max-w-lg mx-auto space-y-4 my-8">
         <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
@@ -90,25 +93,34 @@ export const ProductManagementTab: React.FC = () => {
         </div>
         <div>
           <h3 className="font-heading font-extrabold text-lg text-gray-900">
-            Access Restricted: Administrator Only
+            Access Restricted: Administrator Sign-In Required
           </h3>
           <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-            The Product &amp; Specification Catalog Management console is strictly restricted to administrative personnel.
-            Your current logged-in role is <span className="font-bold text-gray-800">{currentUser.role}</span>.
+            Please sign in with your Richmount Biofuels administrator credentials to manage the product catalog.
           </p>
-        </div>
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => switchRole('Admin')}
-            className="bg-[#1b4d27] hover:bg-[#2a6e3a] text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer"
-          >
-            Authenticate as Administrator
-          </button>
         </div>
       </div>
     );
   }
+
+  const handleUploadProductPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingPhoto(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = String(reader.result || '');
+      const uploaded = await uploadMediaAsset({
+        name: file.name,
+        dataUrl,
+        category: 'products'
+      });
+      setUploadingPhoto(false);
+      if (uploaded?.url) {
+        setFormData((prev) => ({ ...prev, imageUrl: uploaded.url }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
@@ -208,42 +220,15 @@ export const ProductManagementTab: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Admin Authorization & Security Status Banner */}
-      <div className="bg-[#f0f7eb] rounded-2xl p-4 border border-[#cbe1c3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-[#1b4d27] text-[#f5b342] flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="font-bold text-[#1b4d27] flex items-center gap-2">
-              <span>Admin-Only Catalog Management Console</span>
-              <span className="bg-[#2a6e3a] text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full">
-                Strict Access
-              </span>
-            </div>
-            <p className="text-[11px] text-gray-600 mt-0.5">
-              Authorized administrators can add new products, edit technical specifications, adjust pricing tariffs, or remove obsolete items.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="font-bold text-[#1b4d27] bg-white px-3 py-1.5 rounded-xl border border-[#cbe1c3]">
-            {products.length} Commodities Active
-          </span>
-        </div>
-      </div>
-
-      {/* Action and Filter Header */}
-      <div className="bg-white rounded-3xl p-5 border border-[#e3ede0] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Action Header */}
+      <div className="bg-white rounded-xl p-4 sm:p-5 border border-stone-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-heading font-extrabold text-lg text-[#172e18] flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#2a6e3a]" />
-            Commodity Catalog &amp; Technical Specifications
+          <h3 className="font-heading font-bold text-base text-stone-900">
+            All Products ({products.length})
           </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Full control over commodity classifications, laboratory assay values, pricing tariffs, and export packaging.
+          <p className="text-xs text-stone-500 mt-0.5">
+            Click Add New Product to create a listing, or click Edit on any row to change photos, specs, or prices.
           </p>
         </div>
 
@@ -696,14 +681,26 @@ export const ProductManagementTab: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-gray-700 font-bold mb-1">Product Photograph</label>
-                    <input
-                      type="text"
-                      value={formData.imageUrl || ''}
-                      onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                      placeholder="./images/wood-pellets-briquettes.jpg"
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-[#2a6e3a] focus:outline-hidden mb-2"
-                    />
+                    <label className="block text-gray-700 font-bold mb-1">Product Photograph (Stored in SQL)</label>
+                    <div className="flex flex-col sm:flex-row gap-2 mb-2">
+                      <input
+                        type="text"
+                        value={formData.imageUrl || ''}
+                        onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                        placeholder="./images/wood-pellets-briquettes.jpg"
+                        className="flex-1 px-3 py-2 rounded-xl border border-gray-200 focus:border-[#2a6e3a] focus:outline-hidden"
+                      />
+                      <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#e8f3e2] hover:bg-[#d8ebd0] text-[#1b4d27] font-bold text-xs border border-[#b9d9b2] cursor-pointer shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingPhoto ? 'Uploading...' : 'Upload to SQL'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleUploadProductPhoto(e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                       {CURATED_PORTAL_MEDIA.map((media) => {
                         const isSelected = formData.imageUrl === media.url;
@@ -723,6 +720,24 @@ export const ProductManagementTab: React.FC = () => {
                         );
                       })}
                     </div>
+                    {mediaAssets.length > 0 && (
+                      <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+                        <span className="text-[10px] font-semibold text-gray-500 shrink-0">SQL Library:</span>
+                        {mediaAssets.slice(0, 6).map((asset) => (
+                          <button
+                            key={asset.id}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, imageUrl: asset.url })}
+                            className={`w-12 h-9 rounded overflow-hidden border shrink-0 cursor-pointer ${
+                              formData.imageUrl === asset.url ? 'border-[#2a6e3a] ring-1 ring-[#2a6e3a]' : 'border-gray-200'
+                            }`}
+                            title={asset.name}
+                          >
+                            <img src={asset.url} alt={asset.name} className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div>

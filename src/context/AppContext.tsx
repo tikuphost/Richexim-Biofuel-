@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   CommodityProduct,
   Category,
@@ -14,12 +14,16 @@ import {
   UserRole,
   DatabaseStats,
   AppInitialData,
-  IncotermType,
   VolumeUnit,
   AppPage,
   PageSEOMetadata,
   SEOMetadataMap,
-  FAQItem
+  FAQItem,
+  SocialMediaLink,
+  SectionVisibilityConfig,
+  MediaAssetRecord,
+  AdminAuthState,
+  SiteCompanyInfo
 } from '../types';
 import { DEFAULT_SEO_CONFIGS, applyDocumentSEO } from '../utils/seo';
 import {
@@ -31,7 +35,15 @@ import {
   DEFAULT_CAREERS,
   DEFAULT_FAQS,
   DEFAULT_METRICS,
-  DEFAULT_CHAT_SESSIONS
+  DEFAULT_CHAT_SESSIONS,
+  DEFAULT_COMPANY_INFO,
+  DEFAULT_SECTION_VISIBILITY,
+  DEFAULT_SOCIAL_LINKS,
+  DEFAULT_TEAM_MEMBERS,
+  DEFAULT_PROJECTS,
+  DEFAULT_CLIENTS,
+  DEFAULT_SERVICES,
+  DEFAULT_MEDIA_ASSETS
 } from '../data/defaultData';
 
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'INR' | 'AED' | 'SGD' | 'JPY';
@@ -81,18 +93,25 @@ interface AppContextType {
   articles: Article[];
   careers: CareerJob[];
   faqs: FAQItem[];
+  socialLinks: SocialMediaLink[];
+  mediaAssets: MediaAssetRecord[];
   siteContent: any;
+  companyInfo: SiteCompanyInfo;
+  sectionVisibility: SectionVisibilityConfig;
   jobApplications: any[];
   inquiries: InquiryLead[];
   chatHistory: ChatMessage[];
   chatMessages: ChatMessage[];
   databaseStats: DatabaseStats | null;
   metrics: {
-    countriesExported: number;
-    annualTonnageMT: number;
-    qualityAccreditations: number;
-    co2OffsetMT: number;
-    totalOrdersCompleted: number;
+    annualTonnage?: string;
+    countriesExported: number | string;
+    clientsServed?: string;
+    yearsExperience?: string;
+    annualTonnageMT?: number;
+    qualityAccreditations?: number;
+    co2OffsetMT?: number;
+    totalOrdersCompleted?: number;
   };
   isLoading: boolean;
   error: string | null;
@@ -116,9 +135,15 @@ interface AppContextType {
   clearRFQ: () => void;
   submitRFQ: (quoteData: Partial<RFQQuote>) => Promise<RFQQuote | null>;
 
-  // User & Auth
+  // User & Server-Verified Admin Auth
   currentUser: UserProfile;
   switchRole: (role: UserRole) => void;
+  adminAuth: AdminAuthState;
+  checkAdminAuthStatus: () => Promise<void>;
+  setupAdminAccount: (payload: { username: string; displayName: string; password: string }) => Promise<{ ok: boolean; error?: string }>;
+  loginAdmin: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logoutAdmin: () => Promise<void>;
+  changeAdminPassword: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Modals & Navigation
   activeModal: 'none' | 'rfq' | 'product-detail' | 'cert-detail' | 'article-detail' | 'article-submit' | 'job-apply' | 'proforma-view';
@@ -168,6 +193,9 @@ interface AppContextType {
   submitJobApplication: (app: any) => Promise<void>;
   updateJobApplicationStatus: (id: string, status: string) => Promise<void>;
   refreshDatabaseStats: () => Promise<void>;
+  createServerBackup: () => Promise<{ ok: boolean; message: string }>;
+  downloadMySqlExport: () => Promise<boolean>;
+  downloadSqliteBackup: () => Promise<boolean>;
 
   // Additional Admin Section CRUD
   addCertification: (cert: Partial<Certification>) => Promise<void>;
@@ -182,7 +210,14 @@ interface AppContextType {
   addFAQ: (faq: Partial<FAQItem>) => Promise<void>;
   updateFAQ: (id: string, faq: Partial<FAQItem>) => Promise<void>;
   deleteFAQ: (id: string) => Promise<void>;
+  addSocialLink: (link: Partial<SocialMediaLink>) => Promise<void>;
+  updateSocialLink: (id: string, link: Partial<SocialMediaLink>) => Promise<void>;
+  deleteSocialLink: (id: string) => Promise<void>;
+  uploadMediaAsset: (payload: { name: string; category: string; dataUrl?: string; url?: string }) => Promise<MediaAssetRecord | null>;
+  deleteMediaAsset: (id: string) => Promise<void>;
   updateSiteContent: (keyOrData: string | Record<string, any>, data?: any) => Promise<void>;
+  toggleSectionVisibility: (sectionKey: keyof SectionVisibilityConfig['sections'], enabled: boolean) => Promise<void>;
+  toggleComponentVisibility: (componentKey: keyof SectionVisibilityConfig['components'], enabled: boolean) => Promise<void>;
   updateInquiryStatus: (id: string, status: string) => Promise<void>;
   deleteInquiry: (id: string) => Promise<void>;
 
@@ -228,17 +263,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [jobApplications, setJobApplications] = useState<any[]>([]);
   const [inquiries, setInquiries] = useState<InquiryLead[]>([]);
   const [faqs, setFaqs] = useState<FAQItem[]>(DEFAULT_FAQS);
-  const [siteContent, setSiteContent] = useState<any>({});
+  const [socialLinks, setSocialLinks] = useState<SocialMediaLink[]>(DEFAULT_SOCIAL_LINKS);
+  const [mediaAssets, setMediaAssets] = useState<MediaAssetRecord[]>(DEFAULT_MEDIA_ASSETS);
+  const [siteContent, setSiteContent] = useState<any>({
+    companyInfo: DEFAULT_COMPANY_INFO,
+    sectionVisibility: DEFAULT_SECTION_VISIBILITY,
+    teamMembers: DEFAULT_TEAM_MEMBERS,
+    projects: DEFAULT_PROJECTS,
+    clients: DEFAULT_CLIENTS,
+    services: DEFAULT_SERVICES,
+    metrics: DEFAULT_METRICS
+  });
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([
     {
       id: 'welcome-initial',
       sender: 'agent',
-      text: 'Welcome to Richmount Exim! I am your AI Commercial Desk Assistant. How may I assist you with bulk biomass specifications, shipping schedules, or proforma quotations today?',
+      text: 'Welcome to Richmount Biofuels! I am your Commercial Trade Desk Assistant. How may I assist you with bulk biomass specifications, shipping schedules, or proforma quotations today?',
       timestamp: new Date().toISOString()
     }
   ]);
   const [databaseStats, setDatabaseStats] = useState<DatabaseStats | null>(null);
-  const [metrics, setMetrics] = useState(DEFAULT_METRICS);
+  const [metrics, setMetrics] = useState<any>(DEFAULT_METRICS);
+
+  // Server-verified Admin Auth Token held strictly in memory (never localStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminAuth, setAdminAuth] = useState<AdminAuthState>({
+    checked: false,
+    setupRequired: false,
+    envConfigured: false,
+    authenticated: false,
+    user: null
+  });
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -260,11 +315,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  // User
+  // Public Buyer Profile (never grants Admin without server-verified token)
   const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
     try {
       const saved = localStorage.getItem('rme_user_profile');
-      return saved ? JSON.parse(saved) : DEFAULT_USER;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...parsed, role: parsed.role === 'Admin' ? 'Verified Buyer' : parsed.role };
+      }
+      return DEFAULT_USER;
     } catch {
       return DEFAULT_USER;
     }
@@ -278,20 +337,172 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedJob, setSelectedJob] = useState<CareerJob | null>(null);
   const [selectedQuoteForView, setSelectedQuoteForView] = useState<RFQQuote | null>(null);
 
-  // Chat & Admin
+  // Chat & Admin (never auto-opens without verified login)
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(() => {
-    try {
-      const savedUser = localStorage.getItem('rme_user_profile');
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        if (parsed.role === 'Admin') return true;
+  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
+
+  // Derived SQL-synced companyInfo & sectionVisibility with safe defaults
+  const companyInfo: SiteCompanyInfo = useMemo(
+    () => ({
+      ...DEFAULT_COMPANY_INFO,
+      ...(siteContent?.companyInfo || {})
+    }),
+    [siteContent?.companyInfo]
+  );
+
+  const sectionVisibility: SectionVisibilityConfig = useMemo(
+    () => ({
+      sections: {
+        ...DEFAULT_SECTION_VISIBILITY.sections,
+        ...(siteContent?.sectionVisibility?.sections || {})
+      },
+      components: {
+        ...DEFAULT_SECTION_VISIBILITY.components,
+        ...(siteContent?.sectionVisibility?.components || {})
       }
-      return false;
+    }),
+    [siteContent?.sectionVisibility]
+  );
+
+  // Authenticated fetch helper attaching Bearer token from memory
+  const adminFetch = useCallback(
+    async (url: string, options: RequestInit = {}) => {
+      const headers = new Headers(options.headers || {});
+      if (adminToken) {
+        headers.set('Authorization', `Bearer ${adminToken}`);
+      }
+      return fetch(url, { ...options, headers });
+    },
+    [adminToken]
+  );
+
+  const checkAdminAuthStatus = useCallback(async () => {
+    try {
+      const res = await adminFetch('./api/auth/status');
+      if (res.ok) {
+        const data = await res.json();
+        setAdminAuth({
+          checked: true,
+          setupRequired: Boolean(data.setupRequired),
+          envConfigured: Boolean(data.envConfigured),
+          authenticated: Boolean(data.authenticated),
+          user: data.user || null
+        });
+        if (data.authenticated && data.user) {
+          setCurrentUser((prev) => ({
+            ...prev,
+            role: 'Admin',
+            name: data.user.displayName || 'Administrator',
+            email: data.user.username || prev.email
+          }));
+        }
+      } else {
+        setAdminAuth((prev) => ({ ...prev, checked: true }));
+      }
     } catch {
-      return false;
+      setAdminAuth((prev) => ({ ...prev, checked: true }));
     }
-  });
+  }, [adminFetch]);
+
+  useEffect(() => {
+    checkAdminAuthStatus();
+  }, [checkAdminAuthStatus]);
+
+  const setupAdminAccount = async (payload: { username: string; displayName: string; password: string }) => {
+    try {
+      const res = await fetch('./api/auth/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'Could not create administrator account.' };
+      }
+      setAdminToken(data.token);
+      setAdminAuth({
+        checked: true,
+        setupRequired: false,
+        envConfigured: false,
+        authenticated: true,
+        user: data.user
+      });
+      setCurrentUser((prev) => ({
+        ...prev,
+        role: 'Admin',
+        name: data.user.displayName || 'Administrator',
+        email: data.user.username
+      }));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to reach SQL backend server for administrator setup.' };
+    }
+  };
+
+  const loginAdmin = async (username: string, password: string) => {
+    try {
+      const res = await fetch('./api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'Invalid credentials.' };
+      }
+      setAdminToken(data.token);
+      setAdminAuth({
+        checked: true,
+        setupRequired: false,
+        envConfigured: false,
+        authenticated: true,
+        user: data.user
+      });
+      setCurrentUser((prev) => ({
+        ...prev,
+        role: 'Admin',
+        name: data.user.displayName || 'Administrator',
+        email: data.user.username
+      }));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to reach authentication server. Ensure the SQL backend is running.' };
+    }
+  };
+
+  const logoutAdmin = async () => {
+    try {
+      await adminFetch('./api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network error on logout
+    }
+    setAdminToken(null);
+    setAdminAuth((prev) => ({
+      ...prev,
+      authenticated: false,
+      user: null
+    }));
+    setCurrentUser((prev) => ({ ...prev, role: 'Verified Buyer' }));
+    setIsAdminOpen(false);
+    if (currentPage === 'admin') {
+      setCurrentPage('home');
+    }
+  };
+
+  const changeAdminPassword = async (currentPassword: string, newPassword: string) => {
+    try {
+      const res = await adminFetch('./api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.error || 'Could not update password.' };
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Server unreachable.' };
+    }
+  };
 
   // Dual-Persona Chat Session States
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -323,7 +534,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!activeAdminSessionId) return;
     let isCurrent = true;
-    fetch(`/api/chat/sessions/${activeAdminSessionId}/messages`)
+    fetch(`./api/chat/sessions/${activeAdminSessionId}/messages`)
       .then((res) => res.json())
       .then((data) => {
         if (isCurrent && Array.isArray(data)) {
@@ -401,14 +612,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       applyDocumentSEO({
         pageKey: 'product',
         pageName: selectedProduct.name,
-        title: `${selectedProduct.name} (HS: ${selectedProduct.hsCode}) - Export Specs | Richmount Exim`,
+        title: `${selectedProduct.name} (HS: ${selectedProduct.hsCode}) - Export Specs | Richmount Biofuels`,
         description: selectedProduct.description || currentSeo.description,
-        keywords: `${selectedProduct.name}, HS ${selectedProduct.hsCode}, ${selectedProduct.calorificValue}, biomass export, Richmount Exim`,
+        keywords: `${selectedProduct.name}, HS ${selectedProduct.hsCode}, ${selectedProduct.calorificValue}, biomass export, Richmount Biofuels`,
         ogTitle: `${selectedProduct.name} - Technical Analysis & Export Quotation`,
         ogDescription: `Calorific Value: ${selectedProduct.calorificValue} | Moisture: ${selectedProduct.moisture} | Ash: ${selectedProduct.ashContent}. FOB JNPT / CIF Global Ports.`,
         ogImage: selectedProduct.imageUrl || currentSeo.ogImage,
         twitterCard: 'summary_large_image',
-        canonicalUrl: `https://www.richmount-exim.com/products/${selectedProduct.id}`
+        canonicalUrl: `https://www.richmountbiofuels.com/products/${selectedProduct.id}`
       });
     } else {
       applyDocumentSEO(currentSeo);
@@ -424,13 +635,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [seoMetadata]);
 
-  // Initial State Hydration (/api/data/all)
+  // Initial State Hydration (./api/data/all)
   useEffect(() => {
     let isMounted = true;
     const fetchAllData = async () => {
       try {
         setIsLoading(true);
-        const res = await fetch('/api/data/all');
+        const res = await fetch('./api/data/all');
         if (!res.ok) {
           throw new Error(`Hydration failed: HTTP ${res.status}`);
         }
@@ -445,13 +656,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setJobApplications(data.jobApplications || []);
           setInquiries(data.inquiries || []);
           setFaqs(data.faqs || []);
+          if (Array.isArray(data.socialLinks)) {
+            setSocialLinks(data.socialLinks);
+          }
+          if (Array.isArray(data.mediaAssets)) {
+            setMediaAssets(data.mediaAssets);
+          }
           if (data.siteContent) {
-            setSiteContent(data.siteContent);
+            setSiteContent((prev: any) => ({ ...prev, ...data.siteContent }));
           }
           setChatHistory(data.chatHistory || []);
           if (data.chatSessions && data.chatSessions.length > 0) {
             setChatSessions(data.chatSessions);
-            // Default active admin session if not set
             setActiveAdminSessionId((prev) => prev || data.chatSessions![0].id);
           }
           setDatabaseStats(data.databaseStats || null);
@@ -459,14 +675,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setSeoMetadata((prev) => ({ ...prev, ...data.seoMetadata }));
           }
           if (data.metrics) {
-            setMetrics(data.metrics);
+            setMetrics((prev: any) => ({ ...prev, ...data.metrics }));
           }
           setError(null);
         }
       } catch (err: any) {
-        // In static hosting environments like GitHub Pages, /api/data/all will return 404.
-        // We gracefully fall back to our rich embedded datasets without throwing or blocking.
-        console.info('[AppContext] Running in static/GitHub Pages deployment mode. Embedded datasets active.');
+        console.info('[AppContext] Running in static deployment mode. Embedded datasets active.');
         if (isMounted) {
           setError(null);
         }
@@ -615,7 +829,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clearRFQ();
 
       // Background API sync
-      fetch('/api/quotes', {
+      fetch('./api/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newQuote)
@@ -629,25 +843,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const switchRole = (role: UserRole) => {
+    if (role === 'Admin') {
+      // Opening Admin always navigates to the portal — AdminDashboard enforces real login via AdminLoginGate
+      setIsAdminOpen(true);
+      setCurrentPage('admin');
+      return;
+    }
     setCurrentUser((prev) => ({
       ...prev,
       role,
-      name: role === 'Admin' ? 'Executive Director (Admin)' : role === 'Sales Manager' ? 'Vikramaditya Rao (Sales)' : role === 'Logistics Coordinator' ? 'Ananya Sharma (Logistics)' : prev.name
+      name: role === 'Sales Manager' ? 'Vikramaditya Rao (Sales)' : role === 'Logistics Coordinator' ? 'Ananya Sharma (Logistics)' : prev.name
     }));
-    if (role === 'Admin') {
-      setIsAdminOpen(true);
-      setCurrentPage('admin');
-    } else {
-      setIsAdminOpen(false);
-      if (currentPage === 'admin') {
-        setCurrentPage('home');
-      }
+    setIsAdminOpen(false);
+    if (currentPage === 'admin') {
+      setCurrentPage('home');
     }
   };
 
   const refreshChatSessions = async () => {
     try {
-      const res = await fetch('/api/chat/sessions');
+      const res = await fetch('./api/chat/sessions');
       if (res.ok) {
         const data = await res.json();
         setChatSessions(data);
@@ -666,7 +881,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     tags?: string[];
   }): Promise<ChatSession | null> => {
     try {
-      const res = await fetch('/api/chat/sessions', {
+      const res = await fetch('./api/chat/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -690,7 +905,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
 
         // Load messages for this new session
-        const msgRes = await fetch(`/api/chat/sessions/${session.id}/messages`);
+        const msgRes = await fetch(`./api/chat/sessions/${session.id}/messages`);
         if (msgRes.ok) {
           const msgs = await msgRes.json();
           if (session.id === activeAdminSessionId || !activeAdminSessionId) {
@@ -741,7 +956,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     try {
-      const res = await fetch(`/api/chat/sessions/${customerChatSession.id}/messages`, {
+      const res = await fetch(`./api/chat/sessions/${customerChatSession.id}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -755,7 +970,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (res.ok) {
         // Fetch updated session messages to receive any auto-SLA reply
-        const msgRes = await fetch(`/api/chat/sessions/${customerChatSession.id}/messages`);
+        const msgRes = await fetch(`./api/chat/sessions/${customerChatSession.id}/messages`);
         if (msgRes.ok) {
           const msgs = await msgRes.json();
           if (activeAdminSessionId === customerChatSession.id) {
@@ -804,13 +1019,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     try {
-      await fetch(`/api/chat/sessions/${sessionId}/messages`, {
+      await adminFetch(`./api/chat/sessions/${sessionId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sender: 'agent',
           senderName: chosenName,
-          senderAvatar: 'RX',
+          senderAvatar: 'RB',
           message: text,
           attachments: []
         })
@@ -829,7 +1044,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      await fetch(`/api/chat/sessions/${sessionId}`, {
+      await adminFetch(`./api/chat/sessions/${sessionId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
@@ -853,7 +1068,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     try {
-      await fetch(`/api/chat/sessions/${sessionId}`, {
+      const fetcher = who === 'admin' ? adminFetch : fetch;
+      await fetcher(`./api/chat/sessions/${sessionId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ markRead: who })
@@ -875,7 +1091,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setChatHistory((prev) => [...prev, userMsg]);
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await fetch('./api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text, senderName: currentUser.name })
@@ -899,7 +1115,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       name: productData.name || 'New Commodity',
       category: productData.category || 'Bio Fuels & Biomass Energy',
       subCategory: productData.subCategory || 'Processed Fuel',
-      code: productData.code || 'RME-GEN-' + Math.floor(100 + Math.random() * 900),
+      code: productData.code || 'RBF-GEN-' + Math.floor(100 + Math.random() * 900),
       hsCode: productData.hsCode || '4401.31.00',
       calorificValue: productData.calorificValue || '4,500 kcal/kg',
       calorificMin: productData.calorificMin || 4200,
@@ -925,7 +1141,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setProducts((prev) => [newProduct, ...prev]);
 
-    fetch('/api/products', {
+    adminFetch('./api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newProduct)
@@ -939,7 +1155,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const updated = products.find((p) => p.id === id);
     if (updated) {
-      fetch(`/api/products/${id}`, {
+      adminFetch(`./api/products/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...updated, ...productData })
@@ -957,19 +1173,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteProduct = async (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
-    fetch(`/api/products/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/products/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
   // RFQ Pipeline CRUD
-  const updateQuoteStatus = async (id: string, updates: Partial<RFQQuote>) => {
+  const updateQuoteStatus = async (id: string, updates: Partial<RFQQuote> | string) => {
+    const normalizedUpdates: Partial<RFQQuote> = typeof updates === 'string' ? { status: updates as any } : updates;
     setQuotes((prev) =>
-      prev.map((q) => (q.id === id ? { ...q, ...updates } : q))
+      prev.map((q) => (q.id === id ? { ...q, ...normalizedUpdates } : q))
     );
 
-    fetch(`/api/quotes/${id}`, {
+    adminFetch(`./api/quotes/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updates)
+      body: JSON.stringify(normalizedUpdates)
     }).catch(console.error);
   };
 
@@ -1014,7 +1231,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...updates } : q)));
 
     try {
-      await fetch(`/api/quotes/${quoteId}`, {
+      await adminFetch(`./api/quotes/${quoteId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
@@ -1026,7 +1243,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteQuote = async (id: string) => {
     setQuotes((prev) => prev.filter((q) => q.id !== id));
-    fetch(`/api/quotes/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/quotes/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
   // Article / Blog CRUD
@@ -1043,14 +1260,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authorRole: artData.authorRole || currentUser.company,
       date: new Date().toISOString().split('T')[0],
       readTime: '5 min read',
-      status: currentUser.role === 'Admin' ? 'Approved' : 'Pending Moderation',
+      status: adminAuth.authenticated ? 'Approved' : 'Pending Moderation',
       tags: artData.tags || ['Biomass', 'Renewable Energy'],
       views: 0
     };
 
     setArticles((prev) => [newArt, ...prev]);
 
-    fetch('/api/articles', {
+    adminFetch('./api/articles', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newArt)
@@ -1062,7 +1279,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((a) => (a.id === id ? { ...a, status } : a))
     );
 
-    fetch(`/api/articles/${id}`, {
+    adminFetch(`./api/articles/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -1077,7 +1294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       fullName: inqData.fullName || inqData.name || currentUser.name,
       name: inqData.name || inqData.fullName || currentUser.name,
       email: inqData.email || currentUser.email,
-      phone: inqData.phone || '+91 8921517645',
+      phone: inqData.phone || companyInfo.phone || '+91 8921517645',
       company: inqData.company || currentUser.company,
       country: inqData.country || currentUser.country,
       subject: inqData.subject || 'Export Inquiry',
@@ -1091,7 +1308,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setInquiries((prev) => [newInq, ...prev]);
 
-    fetch('/api/inquiries', {
+    fetch('./api/inquiries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newInq)
@@ -1107,7 +1324,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setJobApplications((prev) => [newApp, ...prev]);
 
-    fetch('/api/careers/apply', {
+    fetch('./api/careers/apply', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(appData)
@@ -1119,7 +1336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((a) => (a.id === id ? { ...a, status } : a))
     );
     try {
-      await fetch(`/api/careers/applications/${id}/status`, {
+      await adminFetch(`./api/careers/applications/${id}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
@@ -1143,10 +1360,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       category: cert.category || 'Quality',
       description: cert.description || '',
       badgeCode: cert.badgeCode || 'GLOBAL_AUDIT_PASS',
-      documentNumber: cert.documentNumber || `RME/QA/${Math.floor(1000 + Math.random() * 9000)}`
+      documentNumber: cert.documentNumber || `RBF/QA/${Math.floor(1000 + Math.random() * 9000)}`
     };
     setCertifications((prev) => [...prev, newCert]);
-    fetch('/api/certifications', {
+    adminFetch('./api/certifications', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newCert)
@@ -1157,7 +1374,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCertifications((prev) => prev.map((c) => (c.id === id ? { ...c, ...cert } : c)));
     const existing = certifications.find((c) => c.id === id);
     if (existing) {
-      fetch(`/api/certifications/${id}`, {
+      adminFetch(`./api/certifications/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...existing, ...cert })
@@ -1167,7 +1384,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCertification = async (id: string) => {
     setCertifications((prev) => prev.filter((c) => c.id !== id));
-    fetch(`/api/certifications/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/certifications/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
   // Careers CRUD
@@ -1186,7 +1403,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       active: job.active !== undefined ? job.active : true
     };
     setCareers((prev) => [...prev, newJob]);
-    fetch('/api/careers', {
+    adminFetch('./api/careers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newJob)
@@ -1197,7 +1414,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCareers((prev) => prev.map((j) => (j.id === id ? { ...j, ...job } : j)));
     const existing = careers.find((j) => j.id === id);
     if (existing) {
-      fetch(`/api/careers/${id}`, {
+      adminFetch(`./api/careers/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...existing, ...job })
@@ -1207,7 +1424,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCareer = async (id: string) => {
     setCareers((prev) => prev.filter((j) => j.id !== id));
-    fetch(`/api/careers/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/careers/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
   // Articles CRUD
@@ -1217,7 +1434,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateArticle = async (id: string, art: Partial<Article>) => {
     setArticles((prev) => prev.map((a) => (a.id === id ? { ...a, ...art } : a)));
-    fetch(`/api/articles/${id}`, {
+    adminFetch(`./api/articles/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(art)
@@ -1226,7 +1443,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteArticle = async (id: string) => {
     setArticles((prev) => prev.filter((a) => a.id !== id));
-    fetch(`/api/articles/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/articles/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
   // FAQs CRUD
@@ -1240,7 +1457,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       tags: faq.tags || []
     };
     setFaqs((prev) => [...prev, newFaq]);
-    fetch('/api/faqs', {
+    adminFetch('./api/faqs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newFaq)
@@ -1249,7 +1466,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateFAQ = async (id: string, faq: Partial<FAQItem>) => {
     setFaqs((prev) => prev.map((f) => (f.id === id ? { ...f, ...faq } : f)));
-    fetch(`/api/faqs/${id}`, {
+    adminFetch(`./api/faqs/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(faq)
@@ -1258,18 +1475,85 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteFAQ = async (id: string) => {
     setFaqs((prev) => prev.filter((f) => f.id !== id));
-    fetch(`/api/faqs/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/faqs/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
-  // Site Content
+  // Social Media Links CRUD (SQL-backed)
+  const addSocialLink = async (link: Partial<SocialMediaLink>) => {
+    const id = link.id || 'soc-' + Date.now();
+    const newLink: SocialMediaLink = {
+      id,
+      platform: link.platform || 'linkedin',
+      label: link.label || 'Social Channel',
+      url: link.url || 'https://',
+      handle: link.handle || '',
+      enabled: link.enabled !== undefined ? link.enabled : true,
+      sortOrder: link.sortOrder ?? socialLinks.length + 1
+    };
+    setSocialLinks((prev) => [...prev, newLink]);
+    await adminFetch('./api/social-links', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newLink)
+    }).catch(console.error);
+  };
+
+  const updateSocialLink = async (id: string, updates: Partial<SocialMediaLink>) => {
+    let merged: SocialMediaLink | null = null;
+    setSocialLinks((prev) =>
+      prev.map((item) => {
+        if (item.id === id) {
+          merged = { ...item, ...updates };
+          return merged;
+        }
+        return item;
+      })
+    );
+    if (merged) {
+      await adminFetch(`./api/social-links/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(merged)
+      }).catch(console.error);
+    }
+  };
+
+  const deleteSocialLink = async (id: string) => {
+    setSocialLinks((prev) => prev.filter((item) => item.id !== id));
+    await adminFetch(`./api/social-links/${id}`, { method: 'DELETE' }).catch(console.error);
+  };
+
+  // SQL Media Assets Library CRUD
+  const uploadMediaAsset = async (payload: { name: string; category: string; dataUrl?: string; url?: string }): Promise<MediaAssetRecord | null> => {
+    try {
+      const res = await adminFetch('./api/media', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) return null;
+      const created: MediaAssetRecord = await res.json();
+      setMediaAssets((prev) => [created, ...prev]);
+      return created;
+    } catch {
+      return null;
+    }
+  };
+
+  const deleteMediaAsset = async (id: string) => {
+    setMediaAssets((prev) => prev.filter((m) => m.id !== id));
+    await adminFetch(`./api/media/${id}`, { method: 'DELETE' }).catch(console.error);
+  };
+
+  // Site Content (SQL-backed)
   const updateSiteContent = async (keyOrData: string | Record<string, any>, data?: any) => {
     if (typeof keyOrData === 'object' && keyOrData !== null) {
       setSiteContent((prev: any) => ({ ...prev, ...keyOrData }));
       if (keyOrData.metrics) {
-        setMetrics((prev) => ({ ...prev, ...keyOrData.metrics }));
+        setMetrics((prev: any) => ({ ...prev, ...keyOrData.metrics }));
       }
       for (const [k, v] of Object.entries(keyOrData)) {
-        fetch(`/api/site-content/${k}`, {
+        await adminFetch(`./api/site-content/${k}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(v)
@@ -1281,19 +1565,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const key = keyOrData as string;
     setSiteContent((prev: any) => ({ ...prev, [key]: data }));
     if (key === 'metrics' && data) {
-      setMetrics((prev) => ({ ...prev, ...data }));
+      setMetrics((prev: any) => ({ ...prev, ...data }));
     }
-    fetch(`/api/site-content/${key}`, {
+    await adminFetch(`./api/site-content/${key}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     }).catch(console.error);
   };
 
+  const toggleSectionVisibility = async (
+    sectionKey: keyof SectionVisibilityConfig['sections'],
+    enabled: boolean
+  ) => {
+    const next: SectionVisibilityConfig = {
+      sections: { ...sectionVisibility.sections, [sectionKey]: enabled },
+      components: { ...sectionVisibility.components }
+    };
+    await updateSiteContent('sectionVisibility', next);
+  };
+
+  const toggleComponentVisibility = async (
+    componentKey: keyof SectionVisibilityConfig['components'],
+    enabled: boolean
+  ) => {
+    const next: SectionVisibilityConfig = {
+      sections: { ...sectionVisibility.sections },
+      components: { ...sectionVisibility.components, [componentKey]: enabled }
+    };
+    await updateSiteContent('sectionVisibility', next);
+  };
+
   // Inquiries status & deletion
   const updateInquiryStatus = async (id: string, status: string) => {
     setInquiries((prev) => prev.map((inq) => (inq.id === id ? { ...inq, status: status as any } : inq)));
-    fetch(`/api/inquiries/${id}`, {
+    adminFetch(`./api/inquiries/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -1302,18 +1608,72 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteInquiry = async (id: string) => {
     setInquiries((prev) => prev.filter((inq) => inq.id !== id));
-    fetch(`/api/inquiries/${id}`, { method: 'DELETE' }).catch(console.error);
+    adminFetch(`./api/inquiries/${id}`, { method: 'DELETE' }).catch(console.error);
   };
 
   const refreshDatabaseStats = async () => {
     try {
-      const res = await fetch('/api/database/stats');
+      const res = await adminFetch('./api/database/stats');
       if (res.ok) {
         const stats = await res.json();
         setDatabaseStats(stats);
       }
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const createServerBackup = async (): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const res = await adminFetch('./api/database/backup/create', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.status === 'ok') {
+        return {
+          ok: true,
+          message: `Safety backup saved (${data.backupFile}, ${(data.sizeBytes / 1024).toFixed(1)} KB).`
+        };
+      }
+      return { ok: false, message: data.error || data.message || 'Could not create backup right now.' };
+    } catch {
+      return { ok: false, message: 'Server backup is available when connected to the SQL backend.' };
+    }
+  };
+
+  const downloadMySqlExport = async (): Promise<boolean> => {
+    try {
+      const res = await adminFetch('./api/database/export-mysql');
+      if (!res.ok) return false;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `richmount_biofuels_hostinger_${new Date().toISOString().split('T')[0]}.sql`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const downloadSqliteBackup = async (): Promise<boolean> => {
+    try {
+      const res = await adminFetch('./api/database/backup/download');
+      if (!res.ok) return false;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `richmount_biofuels_db_${new Date().toISOString().split('T')[0]}.sqlite`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -1327,20 +1687,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatedAt: new Date().toISOString()
       };
 
-      // Optimistic update
       setSeoMetadata((prev) => ({
         ...prev,
         [pageKey]: updatedRecord
       }));
 
-      // Immediate DOM update if currently on this page
       const currentActiveKey = currentPage === 'products' ? 'product' : currentPage;
       if (currentActiveKey === pageKey) {
         applyDocumentSEO(updatedRecord);
       }
 
-      // Backend API sync
-      const res = await fetch(`/api/seo/${pageKey}`, {
+      const res = await adminFetch(`./api/seo/${pageKey}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedRecord)
@@ -1371,7 +1728,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         articles,
         careers,
         faqs,
+        socialLinks,
+        mediaAssets,
         siteContent,
+        companyInfo,
+        sectionVisibility,
         jobApplications,
         inquiries,
         chatHistory,
@@ -1395,6 +1756,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         submitRFQ,
         currentUser,
         switchRole,
+        adminAuth,
+        checkAdminAuthStatus,
+        setupAdminAccount,
+        loginAdmin,
+        logoutAdmin,
+        changeAdminPassword,
         activeModal,
         setActiveModal,
         selectedProduct,
@@ -1438,6 +1805,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         submitJobApplication,
         updateJobApplicationStatus,
         refreshDatabaseStats,
+        createServerBackup,
+        downloadMySqlExport,
+        downloadSqliteBackup,
         addCertification,
         updateCertification,
         deleteCertification,
@@ -1450,7 +1820,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addFAQ,
         updateFAQ,
         deleteFAQ,
+        addSocialLink,
+        updateSocialLink,
+        deleteSocialLink,
+        uploadMediaAsset,
+        deleteMediaAsset,
         updateSiteContent,
+        toggleSectionVisibility,
+        toggleComponentVisibility,
         updateInquiryStatus,
         deleteInquiry,
         seoMetadata,

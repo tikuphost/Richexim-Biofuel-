@@ -73,7 +73,7 @@ const FAQ_DATA: FAQItem[] = [
     id: 'faq-7',
     category: 'EU Regulations',
     question: 'Are your biomass fuels compliant with EU CBAM (Carbon Border Adjustment Mechanism) & EUDR?',
-    answer: 'Yes. All Richmount Exim solid biofuels are sourced from certified agricultural residuals and sawmill co-products without deforestation risk. We provide comprehensive carbon accounting dossiers specifying embedded emissions data per Metric Ton, ensuring seamless compliance with European Union CBAM transitional registries and EUDR timber traceability standards.',
+    answer: 'Yes. All Richmount Biofuels solid biofuels are sourced from certified agricultural residuals and sawmill co-products without deforestation risk. We provide comprehensive carbon accounting dossiers specifying embedded emissions data per Metric Ton, ensuring seamless compliance with European Union CBAM transitional registries and EUDR timber traceability standards.',
     tags: ['CBAM', 'EUDR', 'Carbon Footprint', 'Decarbonization', 'Europe']
   },
   {
@@ -308,7 +308,7 @@ export const FAQPage: React.FC = () => {
                 Request Quotation (RFQ)
               </button>
               <a
-                href="mailto:info@richexim.com?subject=Export%20FAQ%20Inquiry%20-%20Richmount%20Exim"
+                href="mailto:info@richmountbiofuels.com?subject=Export%20FAQ%20Inquiry%20-%20Richmount%20Biofuels"
                 className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-5 py-3 rounded-xl transition border border-white/20 whitespace-nowrap text-center"
               >
                 Email Sales Desk

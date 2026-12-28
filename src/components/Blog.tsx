@@ -308,7 +308,7 @@ export const Blog: React.FC = () => {
       content: [
         'In modern biomass-fired combined heat and power (CHP) stations and district heating complexes, mechanical fuel handling represents the single most frequent point of unscheduled operational downtime. Rotary airlocks, screw augers, and drag-chain conveyors are engineered for predictable particle flow; when un-screened wood chips with fibrous overs or slivers enter the feed chute, bridging and shear pin failures occur.',
         'International standard ISO 17225-4 categorizes wood chips into strict dimensional classes, notably P31S (formerly G30, where 60-100% of particles measure between 3.15mm and 31.5mm) and P45S (formerly G50, particles up to 45-50mm). Maintaining strict sizing envelopes prevents mechanical interlocking in silo funnels while ensuring uniform aerated combustion without localized starvation zones.',
-        'Richmount Exim’s primary processing yards utilize twin-deck rotary trommel screens and magnetic separator belts to eliminate dust fines, oversized slivers, and tramp ferrous metal. Backed by rigorous moisture grading (M25 to M35), our screened chips deliver maximum thermal kWh per cubic meter of cargo volume with zero boiler feed interruptions.'
+        'Richmount Biofuels’ primary processing yards utilize twin-deck rotary trommel screens and magnetic separator belts to eliminate dust fines, oversized slivers, and tramp ferrous metal. Backed by rigorous moisture grading (M25 to M35), our screened chips deliver maximum thermal kWh per cubic meter of cargo volume with zero boiler feed interruptions.'
       ]
     },
     {
@@ -374,7 +374,7 @@ export const Blog: React.FC = () => {
               Biomass Fuels, Carbon Tariffs &amp; Global Trade Whitepapers
             </h1>
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-              Technical combustion analyses, regulatory forecasts (CBAM &amp; EUDR), ocean logistics benchmarks, and commodity pricing intelligence curated by the commercial engineering desk at Richmount Exim.
+              Technical combustion analyses, regulatory forecasts (CBAM &amp; EUDR), ocean logistics benchmarks, and commodity pricing intelligence curated by the commercial engineering desk at Richmount Biofuels.
             </p>
           </div>
 
@@ -726,7 +726,7 @@ export const Blog: React.FC = () => {
               {/* Modal Footer */}
               <div className="p-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs">
                 <span className="text-gray-500 text-[11px]">
-                  Published by Richmount Metallic &amp; Allied Exporters Pvt. Ltd. (Richexim Group)
+                  Published by Richmount Biofuels — Industrial Solid Fuels &amp; Export Division
                 </span>
                 <button
                   type="button"

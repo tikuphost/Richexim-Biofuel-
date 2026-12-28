@@ -96,8 +96,8 @@ export const SEOMetadataManagement: React.FC = () => {
       setMetadataJsonError(err.message || 'Failed to fetch metadata.json');
       // Set sensible fallback state
       setMetadataJson({
-        name: 'Richmount Exim',
-        description: 'Enterprise export and supply chain portal for Richmount Exim (Richexim Group) specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator.',
+        name: 'Richmount Biofuels',
+        description: 'Enterprise export and supply chain portal for Richmount Biofuels specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator.',
         loadedAt: new Date().toLocaleTimeString(),
         source: 'local fallback'
       });
@@ -394,7 +394,7 @@ export const SEOMetadataManagement: React.FC = () => {
               type="text"
               value={formData.title}
               onChange={(e) => handleFieldChange('title', e.target.value)}
-              placeholder="e.g. Richmount Exim | Industrial Biomass & Biofuel Exporters"
+              placeholder="e.g. Richmount Biofuels | Industrial Biomass & Biofuel Exporters"
               className="w-full bg-[#f9fbf7] text-sm text-[#172e18] px-3.5 py-2.5 rounded-xl border border-[#e3ede0] focus:outline-hidden focus:border-[#2a6e3a] focus:bg-white font-medium"
             />
             <p className="text-[11px] text-gray-400">
@@ -583,15 +583,15 @@ export const SEOMetadataManagement: React.FC = () => {
                   R
                 </div>
                 <div className="flex flex-col leading-tight">
-                  <span className="text-[11px] text-[#202124] font-medium">Richmount Exim</span>
+                  <span className="text-[11px] text-[#202124] font-medium">Richmount Biofuels</span>
                   <span className="text-[10px] text-[#5f6368] truncate max-w-xs">
-                    {formData.canonicalUrl || `https://www.richmount-exim.com/${selectedRoute === 'home' ? '' : selectedRoute}`}
+                    {formData.canonicalUrl || `https://www.richmountbiofuels.com/${selectedRoute === 'home' ? '' : selectedRoute}`}
                   </span>
                 </div>
               </div>
 
               <h5 className="text-[#1a0dab] hover:underline font-normal text-base leading-snug line-clamp-1 cursor-pointer">
-                {formData.title || 'Richmount Exim | Industrial Biomass & Biofuel Exporters'}
+                {formData.title || 'Richmount Biofuels | Industrial Biomass & Biofuel Exporters'}
               </h5>
 
               <p className="text-[#4d5156] text-xs leading-relaxed line-clamp-2">

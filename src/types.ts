@@ -247,6 +247,7 @@ export interface SiteHeroSlide {
 }
 
 export interface SiteCompanyInfo {
+  companyName?: string;
   groupName: string;
   foundingYear: string;
   hqAddress: string;
@@ -255,6 +256,103 @@ export interface SiteCompanyInfo {
   whatsapp: string;
   tagline: string;
   mission: string;
+  vision?: string;
+}
+
+export type SocialPlatform = 'linkedin' | 'whatsapp' | 'youtube' | 'instagram' | 'facebook' | 'x' | 'website' | 'email';
+
+export interface SocialMediaLink {
+  id: string;
+  platform: SocialPlatform | string;
+  label: string;
+  url: string;
+  handle?: string;
+  enabled: boolean;
+  sortOrder: number;
+}
+
+export interface SectionVisibilityConfig {
+  sections: {
+    heroBanner: boolean;
+    heroMetrics: boolean;
+    products: boolean;
+    customBlends: boolean;
+    about: boolean;
+    quality: boolean;
+    blog: boolean;
+    careers: boolean;
+    faq: boolean;
+    contact: boolean;
+    liveChat: boolean;
+  };
+  components: {
+    heroSpotlight: boolean;
+    socialMediaIcons: boolean;
+    projects: boolean;
+    services: boolean;
+    clients: boolean;
+    teamMembers: boolean;
+    rfqButton: boolean;
+    whatsappButton: boolean;
+  };
+}
+
+export interface TeamMemberItem {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  expertise: string;
+  imageUrl?: string;
+}
+
+export interface ProjectShowcaseItem {
+  id: string;
+  title: string;
+  clientRegion: string;
+  commodity: string;
+  impact: string;
+  year: string;
+  imageUrl?: string;
+}
+
+export interface ClientLogoItem {
+  id: string;
+  name: string;
+  sector: string;
+  region: string;
+}
+
+export interface ServiceOfferingItem {
+  id: string;
+  title: string;
+  summary: string;
+  highlight: string;
+}
+
+export interface MediaAssetRecord {
+  id: string;
+  name: string;
+  category: string;
+  url: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  createdAt?: string;
+}
+
+export interface AdminAuthUser {
+  id: string;
+  username: string;
+  displayName: string;
+  role: string;
+}
+
+export interface AdminAuthState {
+  checked: boolean;
+  setupRequired: boolean;
+  envConfigured: boolean;
+  authenticated: boolean;
+  user: AdminAuthUser | null;
 }
 
 export interface AppInitialData {
@@ -265,9 +363,17 @@ export interface AppInitialData {
   articles: Article[];
   careers: CareerJob[];
   faqs?: FAQItem[];
+  socialLinks?: SocialMediaLink[];
+  mediaAssets?: MediaAssetRecord[];
   siteContent?: {
     heroSlides?: SiteHeroSlide[];
     companyInfo?: SiteCompanyInfo;
+    sectionVisibility?: SectionVisibilityConfig;
+    teamMembers?: TeamMemberItem[];
+    projects?: ProjectShowcaseItem[];
+    clients?: ClientLogoItem[];
+    services?: ServiceOfferingItem[];
+    metrics?: Record<string, any>;
     [key: string]: any;
   };
   jobApplications?: JobApplication[];
@@ -277,10 +383,13 @@ export interface AppInitialData {
   databaseStats: DatabaseStats;
   seoMetadata?: SEOMetadataMap;
   metrics: {
-    countriesExported: number;
-    annualTonnageMT: number;
-    qualityAccreditations: number;
-    co2OffsetMT: number;
-    totalOrdersCompleted: number;
+    annualTonnage?: string;
+    countriesExported: number | string;
+    clientsServed?: string;
+    yearsExperience?: string;
+    annualTonnageMT?: number;
+    qualityAccreditations?: number;
+    co2OffsetMT?: number;
+    totalOrdersCompleted?: number;
   };
 }

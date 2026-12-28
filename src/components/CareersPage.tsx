@@ -85,7 +85,7 @@ export const CareersPage: React.FC = () => {
         <div className="absolute inset-0 z-0">
           <ResilientImage
             src={MEDIA_ASSETS.heroExportPort}
-            alt="Richmount Exim global biomass export operations terminal"
+            alt="Richmount Biofuels global biomass export operations terminal"
             className="w-full h-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0b1c0f]/95 via-[#112917]/86 to-[#0b1c0f]/68" />
@@ -107,13 +107,13 @@ export const CareersPage: React.FC = () => {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-[#2a6e3a]/50 text-[#f5b342] text-xs font-extrabold px-3 py-1 rounded-full border border-[#2a6e3a] mb-4">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Richexim Group Talent Portal</span>
+              <span>Richmount Biofuels Talent Portal</span>
             </div>
             <h1 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
               Fueling the Global Clean Energy Transition
             </h1>
             <p className="text-white/85 text-sm sm:text-base mt-4 leading-relaxed">
-              Join Richmount Exim’s international trading desks, maritime logistics teams, and biomass laboratory engineers. We export green energy alternatives, torrefied bio-coal, and activated carbon to 28+ countries across Europe, the Middle East, and Asia.
+              Join Richmount Biofuels’ international trading desks, maritime logistics teams, and biomass laboratory engineers. We export green energy alternatives, torrefied bio-coal, and activated carbon to 28+ countries across Europe, the Middle East, and Asia.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-6 sm:mt-8">
               <a
@@ -134,7 +134,7 @@ export const CareersPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Why Richmount Exim / Culture Section */}
+      {/* Why Richmount Biofuels / Culture Section */}
       <section id="culture" className="py-16 bg-white border-b border-[#e3ede0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -143,10 +143,10 @@ export const CareersPage: React.FC = () => {
               <span>Employee Value Proposition</span>
             </div>
             <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#172e18]">
-              Why Build Your Career at Richmount Exim?
+              Why Build Your Career at Richmount Biofuels?
             </h2>
             <p className="text-xs sm:text-sm text-gray-600 mt-2">
-              We combine the heritage and stability of the Richexim Group (est. 1994) with the high-growth trajectory of international renewable energy commodities.
+              We combine decades of global trade stability with the high-growth trajectory of international renewable energy commodities.
             </p>
           </div>
 
@@ -276,7 +276,7 @@ export const CareersPage: React.FC = () => {
               </div>
 
               <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
-                <span className="text-[10px] text-gray-400">Richexim HQ / Port Desk</span>
+                <span className="text-[10px] text-gray-400">Richmount Biofuels HQ / Port Desk</span>
                 <button
                   type="button"
                   onClick={() => handleOpenApply(job)}
@@ -304,10 +304,10 @@ export const CareersPage: React.FC = () => {
             </div>
           </div>
           <a
-            href="mailto:careers@richexim.com?subject=Spontaneous%20Application%20-%20Richmount%20Exim"
+            href="mailto:careers@richmountbiofuels.com?subject=Spontaneous%20Application%20-%20Richmount%20Biofuels"
             className="bg-[#1b4d27] hover:bg-[#2a6e3a] text-white text-xs font-bold px-6 py-3.5 rounded-xl transition shadow-sm whitespace-nowrap"
           >
-            Email: careers@richexim.com
+            Email: careers@richmountbiofuels.com
           </a>
         </div>
       </section>

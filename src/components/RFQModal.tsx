@@ -116,7 +116,7 @@ export const RFQModal: React.FC = () => {
                 Export Quotation / RFQ Calculator
               </h3>
               <p className="text-[11px] sm:text-xs text-white/80 truncate">
-                Richexim Group Commercial Export Division • Incoterms 2020 Standard
+                Richmount Biofuels Commercial Export Division • Incoterms 2020 Standard
               </p>
             </div>
           </div>

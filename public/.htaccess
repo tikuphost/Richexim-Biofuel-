@@ -1,0 +1,32 @@
+# ==============================================================================
+# Richmount Biofuels — Hostinger Shared Business Plan (.htaccess)
+# Routes /api/* to PHP 8 PDO MySQL backend and handles React SPA fallback.
+# ==============================================================================
+
+Options -Indexes
+RewriteEngine On
+
+# Pass Authorization header through Apache CGI / FastCGI to PHP
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+
+# Block direct public web access to sensitive configuration and SQL schema files
+<FilesMatch "(^config(\.example)?\.php$|\.sql$|\.sqlite$|\.env$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Route all /api/* requests to /api/index.php
+RewriteCond %{REQUEST_URI} ^/api(/.*)?$ [OR]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^api(/.*)?$ api/index.php [QSA,L]
+
+# React Single-Page Application fallback (preserve real static files & folders)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]

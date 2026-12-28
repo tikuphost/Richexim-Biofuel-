@@ -6,7 +6,15 @@ import {
   Article,
   CareerJob,
   FAQItem,
-  ChatSession
+  ChatSession,
+  SocialMediaLink,
+  SectionVisibilityConfig,
+  TeamMemberItem,
+  ProjectShowcaseItem,
+  ClientLogoItem,
+  ServiceOfferingItem,
+  MediaAssetRecord,
+  SiteCompanyInfo
 } from '../types';
 
 export const DEFAULT_CATEGORIES: Category[] = [
@@ -594,7 +602,7 @@ export const DEFAULT_ARTICLES: Article[] = [
     content: 'Transitioning from Indonesian imported thermal coal (calorific 4,800-5,400 kcal/kg with 1.2% sulfur) to engineered biomass briquettes (calorific 4,500-5,000 kcal/kg with zero sulfur) is no longer solely an ESG mandate—it is now a direct bottom-line optimization. In 2026, carbon credit arbitrage combined with favorable import tariffs for renewable biomass creates net savings of $14 to $22 per metric ton of steam generated. Furthermore, the ash generated from biomass combustion contains high potassium and phosphorus values, turning boiler waste into marketable agricultural soil conditioners instead of toxic fly ash landfill liabilities.',
     category: 'Biomass Decarbonization',
     author: 'Dr. K. S. Rajasekharan',
-    authorRole: 'Chief Combustion Engineer, Richexim Group',
+    authorRole: 'Chief Combustion Engineer, Richmount Biofuels',
     date: '2026-08-28',
     readTime: '6 min read',
     status: 'Approved',
@@ -609,7 +617,7 @@ export const DEFAULT_ARTICLES: Article[] = [
     content: 'The 2026 southwest monsoon yielded robust coconut productivity across the Kerala, Tamil Nadu, and Karnataka agricultural corridors, stabilizing raw coconut shell feedstock prices. For activated carbon manufacturers, mature coconut shells with high lignocellulose content (over 34% lignin) are crucial for synthesizing high-surface-area micro-porous matrices (BET surface area exceeding 1,150 m²/g). Our processing facilities have locked forward contracts for 45,000 MT of raw aged shell to insulate international buyers against seasonal price fluctuations.',
     category: 'Crop & Harvest Report',
     author: 'Meera Pillai',
-    authorRole: 'Head of Agro-Supply Chain, Richmount Exim',
+    authorRole: 'Head of Agro-Supply Chain, Richmount Biofuels',
     date: '2026-08-14',
     readTime: '5 min read',
     status: 'Approved',
@@ -621,7 +629,7 @@ export const DEFAULT_ARTICLES: Article[] = [
     title: 'Optimizing Fluidized Bed Combustion (FBC) with Custom Multi-Source Agro Blends',
     slug: 'optimizing-fbc-boilers-multi-source-agro-blends',
     excerpt: 'Preventing bed agglomeration and alkali slagging by adjusting silica-to-potassium ratios in composite biomass formulations.',
-    content: 'Single-source agricultural biomass fuels like 100% rice husk or 100% bagasse often lead to severe bed sintering and refractory erosion due to low ash fusion temperatures (<1,050°C). By formulating a calibrated blend of wood chips, groundnut shells, and coconut charcoal fines, Richmount Exim creates composite fuels with elevated ash softening temperatures (>1,280°C). This study outlines the precise mass-balance formulations that allow multi-megawatt industrial boilers to operate continuously without unplanned deslagging shutdowns.',
+    content: 'Single-source agricultural biomass fuels like 100% rice husk or 100% bagasse often lead to severe bed sintering and refractory erosion due to low ash fusion temperatures (<1,050°C). By formulating a calibrated blend of wood chips, groundnut shells, and coconut charcoal fines, Richmount Biofuels creates composite fuels with elevated ash softening temperatures (>1,280°C). This study outlines the precise mass-balance formulations that allow multi-megawatt industrial boilers to operate continuously without unplanned deslagging shutdowns.',
     category: 'Boiler Efficiency',
     author: 'R. Balakrishnan',
     authorRole: 'Technical Services Director',
@@ -636,10 +644,10 @@ export const DEFAULT_ARTICLES: Article[] = [
     title: 'Navigating New European Union CBAM (Carbon Border Adjustment Mechanism) Regulations for Importers',
     slug: 'eu-cbam-biomass-export-compliance-2026',
     excerpt: 'Detailed compliance checklist for European industrial procurement managers importing certified carbon-neutral bio-commodities.',
-    content: 'With the full enforcement phase of the EU Carbon Border Adjustment Mechanism (CBAM), European importers must report verified embedded emissions for energy-intensive sectors like steel, fertilizers, and foundries. Utilizing Richmount Exim’s ISO 14001 and SGS-audited carbon-neutral biofuels enables EU enterprises to submit certified zero-emission fuel documentation, eliminating punitive border equalization levies.',
+    content: 'With the full enforcement phase of the EU Carbon Border Adjustment Mechanism (CBAM), European importers must report verified embedded emissions for energy-intensive sectors like steel, fertilizers, and foundries. Utilizing Richmount Biofuels’ ISO 14001 and SGS-audited carbon-neutral biofuels enables EU enterprises to submit certified zero-emission fuel documentation, eliminating punitive border equalization levies.',
     category: 'Global Supply Chain',
     author: 'Alexander Sterling',
-    authorRole: 'International Trade Counsel, Richexim Group',
+    authorRole: 'International Trade Counsel, Richmount Biofuels',
     date: '2026-07-15',
     readTime: '7 min read',
     status: 'Approved',
@@ -758,7 +766,7 @@ export const DEFAULT_FAQS: FAQItem[] = [
     id: 'faq-7',
     category: 'EU Regulations',
     question: 'Are your biomass fuels compliant with EU CBAM (Carbon Border Adjustment Mechanism) & EUDR?',
-    answer: 'Yes. All Richmount Exim solid biofuels are sourced from certified agricultural residuals and sawmill co-products without deforestation risk. We provide comprehensive carbon accounting dossiers specifying embedded emissions data per Metric Ton, ensuring seamless compliance with European Union CBAM transitional registries and EUDR timber traceability standards.',
+      answer: 'Yes. All Richmount Biofuels solid biofuels are sourced from certified agricultural residuals and sawmill co-products without deforestation risk. We provide comprehensive carbon accounting dossiers specifying embedded emissions data per Metric Ton, ensuring seamless compliance with European Union CBAM transitional registries and EUDR timber traceability standards.',
     tags: ['CBAM', 'EUDR', 'Carbon Footprint', 'Decarbonization', 'Europe']
   },
   {
@@ -771,12 +779,161 @@ export const DEFAULT_FAQS: FAQItem[] = [
 ];
 
 export const DEFAULT_METRICS = {
-  countriesExported: 42,
-  annualTonnageMT: 185000,
+  annualTonnage: '65,500+ MT',
+  countriesExported: '30+',
+  clientsServed: '300+',
+  yearsExperience: '30+ Yrs',
+  annualTonnageMT: 65500,
   qualityAccreditations: 6,
   co2OffsetMT: 420000,
   totalOrdersCompleted: 1450
 };
+
+export const DEFAULT_COMPANY_INFO: SiteCompanyInfo = {
+  companyName: 'Richmount Biofuels',
+  groupName: 'Richmount Biofuels',
+  foundingYear: '1994',
+  hqAddress: 'Richmount Tower, Export Promotion Industrial Park, Kochi / Mumbai Port Hub, India',
+  phone: '+91 8921517645',
+  email: 'exports@richmountbiofuels.com',
+  whatsapp: '+91 8921517645',
+  tagline: 'Industrial Biomass & Green Energy Solutions',
+  mission: 'Empowering global heavy industries to decarbonize steam and metallurgical processes with audited, zero-deforestation solid bio-commodities.'
+};
+
+export const DEFAULT_SECTION_VISIBILITY: SectionVisibilityConfig = {
+  sections: {
+    heroBanner: true,
+    heroMetrics: true,
+    products: true,
+    customBlends: true,
+    about: true,
+    quality: true,
+    blog: true,
+    careers: true,
+    faq: true,
+    contact: true,
+    liveChat: true
+  },
+  components: {
+    heroSpotlight: true,
+    socialMediaIcons: true,
+    projects: true,
+    services: true,
+    clients: true,
+    teamMembers: true,
+    rfqButton: true,
+    whatsappButton: true
+  }
+};
+
+export const DEFAULT_SOCIAL_LINKS: SocialMediaLink[] = [
+  { id: 'soc-linkedin', platform: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/company/richmount-biofuels', handle: '@richmount-biofuels', enabled: true, sortOrder: 1 },
+  { id: 'soc-whatsapp', platform: 'whatsapp', label: 'WhatsApp Trade Desk', url: 'https://wa.me/918921517645', handle: '+91 8921517645', enabled: true, sortOrder: 2 },
+  { id: 'soc-youtube', platform: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@richmountbiofuels', handle: '@richmountbiofuels', enabled: true, sortOrder: 3 },
+  { id: 'soc-instagram', platform: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/richmountbiofuels', handle: '@richmountbiofuels', enabled: true, sortOrder: 4 },
+  { id: 'soc-facebook', platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/richmountbiofuels', handle: 'Richmount Biofuels', enabled: true, sortOrder: 5 },
+  { id: 'soc-x', platform: 'x', label: 'X (Twitter)', url: 'https://x.com/richmountfuels', handle: '@richmountfuels', enabled: false, sortOrder: 6 }
+];
+
+export const DEFAULT_TEAM_MEMBERS: TeamMemberItem[] = [
+  {
+    id: 'team-1',
+    name: 'Rajeshwar K. Menon',
+    role: 'Managing Director & Chief Trade Architect',
+    bio: '28+ years leading international industrial commodity logistics, port infrastructure, and multi-continent solid biofuel supply chains.',
+    expertise: 'Bulk Export, Incoterms & Freight Hedging'
+  },
+  {
+    id: 'team-2',
+    name: 'Dr. Evelyn Martinez-Dass',
+    role: 'Chief Quality Officer & Head of Calorimetry',
+    bio: 'PhD in Biomass Chemistry overseeing ASTM D5865 bomb calorimetry, elemental analysis, and SGS pre-shipment quality audits.',
+    expertise: 'Fuel Chemistry, ISO 17225 & CBAM Audits'
+  },
+  {
+    id: 'team-3',
+    name: 'Alok N. Varma',
+    role: 'Head of Global Supply Chain & Port Operations',
+    bio: 'Directs high-volume container stuffing, moisture-barrier packing, and vessel chartering across JNPT Mumbai, Cochin, and Mundra ports.',
+    expertise: 'Maritime Chartering & FCL/Breakbulk Logistics'
+  }
+];
+
+export const DEFAULT_PROJECTS: ProjectShowcaseItem[] = [
+  {
+    id: 'proj-1',
+    title: '18,000 MT/yr District Heating Biomass Supply',
+    clientRegion: 'Rotterdam & Northern Europe',
+    commodity: 'ENplus-Aligned 6mm Wood Pellets',
+    impact: 'Reduced client Scope 1 coal emissions by 31,400 MT CO2e annually under EU CBAM.',
+    year: '2025',
+    imageUrl: './images/hero-export-port.jpg'
+  },
+  {
+    id: 'proj-2',
+    title: 'Anti-Clinker CFBC Boiler Fuel Transition',
+    clientRegion: 'Gujarat & Western India Industrial Corridor',
+    commodity: 'Custom 60:40 Groundnut & Wood Blend',
+    impact: 'Eliminated furnace bed sintering and raised ash fusion temperature above 1,280°C.',
+    year: '2025',
+    imageUrl: './images/biomass-energy-blends.jpg'
+  },
+  {
+    id: 'proj-3',
+    title: 'High-Iodine Coconut Carbon Municipal Filtration',
+    clientRegion: 'Tokyo & Osaka, Japan',
+    commodity: 'Steam-Activated Granular Carbon (1,150 mg/g)',
+    impact: 'Delivered 99.2% de-chlorination efficiency with >98.5% ball-pan hardness.',
+    year: '2026',
+    imageUrl: './images/activated-carbon-lab.jpg'
+  }
+];
+
+export const DEFAULT_CLIENTS: ClientLogoItem[] = [
+  { id: 'cli-1', name: 'Nordic Thermal Power Utilities', sector: 'District Heating & CHP', region: 'Europe' },
+  { id: 'cli-2', name: 'Continental Cement & Kiln Group', sector: 'Cement Precalciners', region: 'EU & MENA' },
+  { id: 'cli-3', name: 'Nippon Municipal Water Works', sector: 'Filtration & Activated Carbon', region: 'Japan' },
+  { id: 'cli-4', name: 'Gulf Industrial Steam Terminals', sector: 'Food & Petrochemical Boilers', region: 'UAE & Oman' },
+  { id: 'cli-5', name: 'Apex Automotive Iron Foundries', sector: 'Metallurgical Recarburizers', region: 'South Asia' },
+  { id: 'cli-6', name: 'Mediterranean Textile Dyeing Mills', sector: 'AFBC Process Steam', region: 'Turkey & Greece' }
+];
+
+export const DEFAULT_SERVICES: ServiceOfferingItem[] = [
+  {
+    id: 'srv-1',
+    title: 'Boiler-Matched Custom Fuel Formulation',
+    summary: 'Tailored GCV, particle size, and alkali-controlled blends engineered for FBC, AFBC, CFBC, and traveling-grate stoker boilers.',
+    highlight: 'Ash Fusion > 1,280°C'
+  },
+  {
+    id: 'srv-2',
+    title: 'Independent Pre-Shipment Lab Assay (SGS / BV)',
+    summary: 'ASTM D5865 bomb calorimetry, moisture verification, and legalized Certificates of Analysis before container sealing.',
+    highlight: '100% Lot Traceability'
+  },
+  {
+    id: 'srv-3',
+    title: 'Ocean Freight, Desiccant Packing & Chartering',
+    summary: 'FCL 20ft/40ft HC containerization with moisture-barrier jumbo bags, ISPM-15 pallets, and CIF/FOB/CFR door-to-port contracts.',
+    highlight: '30+ Destination Ports'
+  },
+  {
+    id: 'srv-4',
+    title: 'EU CBAM & Zero-Deforestation Carbon Dossiers',
+    summary: 'Verified agricultural-residue chain-of-custody documentation simplifying European carbon border compliance.',
+    highlight: 'CBAM & EUDR Ready'
+  }
+];
+
+export const DEFAULT_MEDIA_ASSETS: MediaAssetRecord[] = [
+  { id: 'media-hero-port', name: 'Bulk Export Maritime Port', category: 'Hero Banner', url: './images/hero-export-port.jpg', mimeType: 'image/jpeg', sizeBytes: 185000 },
+  { id: 'media-pellets', name: 'Industrial Wood Pellets & Briquettes', category: 'Products', url: './images/wood-pellets-briquettes.jpg', mimeType: 'image/jpeg', sizeBytes: 162000 },
+  { id: 'media-charcoal', name: 'Coconut Shell Charcoal Briquettes', category: 'Products', url: './images/coconut-charcoal.jpg', mimeType: 'image/jpeg', sizeBytes: 158000 },
+  { id: 'media-agro', name: 'Agro Biomass Husks & Shells', category: 'Products', url: './images/agro-biomass-husks.jpg', mimeType: 'image/jpeg', sizeBytes: 171000 },
+  { id: 'media-lab', name: 'Activated Carbon & Lab Analysis', category: 'Quality & Lab', url: './images/activated-carbon-lab.jpg', mimeType: 'image/jpeg', sizeBytes: 149000 },
+  { id: 'media-blends', name: 'Engineered Biomass Fuel Blends', category: 'Services', url: './images/biomass-energy-blends.jpg', mimeType: 'image/jpeg', sizeBytes: 164000 }
+];
 
 export const DEFAULT_CHAT_SESSIONS: ChatSession[] = [
   {

@@ -18,7 +18,16 @@ import { LiveChatWidget } from './components/LiveChatWidget';
 import { Footer } from './components/Footer';
 
 const AppContent: React.FC = () => {
-  const { currentUser, currentPage, isAdminOpen, setIsAdminOpen, setCurrentPage } = useApp();
+  const {
+    adminAuth,
+    sectionVisibility,
+    currentPage,
+    isAdminOpen,
+    setIsAdminOpen,
+    setCurrentPage
+  } = useApp();
+
+  const { sections } = sectionVisibility;
 
   // Determine if the user is in Admin Management mode
   const isAdminView = Boolean(isAdminOpen || currentPage === 'admin');
@@ -27,7 +36,7 @@ const AppContent: React.FC = () => {
   if (isAdminView) {
     return (
       <div className="min-h-screen bg-[#edf3ea] text-[#172e18] flex flex-col font-sans">
-        {/* Dedicated Admin Portal */}
+        {/* Dedicated Admin Portal (Login-Protected via AdminLoginGate) */}
         <AdminDashboard />
 
         {/* Essential Modals used by Admin (e.g. Proforma generator, product details) */}
@@ -40,13 +49,13 @@ const AppContent: React.FC = () => {
   // Public Corporate Website View
   return (
     <div className="min-h-screen flex flex-col bg-[#f9fbf7] text-[#172e18]">
-      {/* Administrator Preview Bar when viewing public storefront */}
-      {currentUser.role === 'Admin' && (
+      {/* Authenticated Administrator Preview Bar */}
+      {adminAuth.authenticated && (
         <div className="bg-[#172e18] text-[#edf3ea] px-4 py-2 text-xs flex items-center justify-between border-b border-[#2a4d2c] z-50 sticky top-0 shadow-md">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#f5b342] animate-pulse" />
-            <span className="font-bold text-white">Administrator Preview Mode</span>
-            <span className="hidden sm:inline text-[#a6caa8]">• You are previewing the live public storefront</span>
+            <span className="font-bold text-white">Signed in as {adminAuth.user?.displayName || 'Administrator'}</span>
+            <span className="hidden sm:inline text-[#a6caa8]">• Previewing live Richmount Biofuels website</span>
           </div>
           <button
             type="button"
@@ -56,7 +65,7 @@ const AppContent: React.FC = () => {
             }}
             className="bg-[#f5b342] hover:bg-[#e2a230] text-[#172e18] px-3.5 py-1 rounded-lg font-bold text-xs flex items-center gap-1.5 cursor-pointer transition shadow-xs"
           >
-            <span>Return to Admin Console</span>
+            <span>Return to Admin Dashboard</span>
           </button>
         </div>
       )}
@@ -67,28 +76,34 @@ const AppContent: React.FC = () => {
       {/* Main Corporate Presentation & Modules */}
       <main className="flex-1">
         {/* Dedicated Page Views */}
-        {currentPage === 'about' && <AboutUs />}
-        {currentPage === 'blog' && <Blog />}
-        {currentPage === 'careers' && <CareersPage />}
-        {currentPage === 'faq' && <FAQPage />}
+        {currentPage === 'about' && sections.about && <AboutUs />}
+        {currentPage === 'blog' && sections.blog && <Blog />}
+        {currentPage === 'careers' && sections.careers && <CareersPage />}
+        {currentPage === 'faq' && sections.faq && <FAQPage />}
 
         {/* Home Page View */}
-        {currentPage !== 'about' && currentPage !== 'blog' && currentPage !== 'careers' && currentPage !== 'faq' && (
+        {(currentPage === 'home' ||
+          currentPage === 'products' ||
+          currentPage === 'contact' ||
+          (currentPage === 'about' && !sections.about) ||
+          (currentPage === 'blog' && !sections.blog) ||
+          (currentPage === 'careers' && !sections.careers) ||
+          (currentPage === 'faq' && !sections.faq)) && (
           <>
             {/* Hero & International Operations Showcase */}
-            <HeroShowcase />
+            {sections.heroBanner && <HeroShowcase />}
 
             {/* Export Commodity Catalog & Faceted Search */}
-            <ProductCatalog />
+            {sections.products && <ProductCatalog />}
 
             {/* Customized Biomass Fuel Formulation & Boiler Configurator */}
-            <CustomBlendsSection />
+            {sections.customBlends && <CustomBlendsSection />}
 
             {/* Accreditation, ASTM Technical Standards & Logistics */}
-            <QualityCenter />
+            {sections.quality && <QualityCenter />}
 
             {/* Commercial Inquiries & Trade Desk */}
-            <SupportSection />
+            {sections.contact && <SupportSection />}
           </>
         )}
       </main>
@@ -101,8 +116,8 @@ const AppContent: React.FC = () => {
       <ProformaInvoiceView />
       <ProductDetailModal />
 
-      {/* Live AI Commercial Chat Widget (Only on public storefront) */}
-      <LiveChatWidget />
+      {/* Live Commercial Chat Widget (Toggleable from Dashboard) */}
+      {sections.liveChat && <LiveChatWidget />}
     </div>
   );
 };

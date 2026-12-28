@@ -92,7 +92,7 @@ export const ArticlesTab: React.FC = () => {
       title: formData.title || '',
       slug: slug,
       category: (formData.category as any) || 'Biomass Decarbonization',
-      author: formData.author || 'Richmount Exim Editorial Desk',
+      author: formData.author || 'Richmount Biofuels Editorial Desk',
       authorRole: formData.authorRole || 'Trade Desk Contributor',
       date: editingArticle?.date || new Date().toISOString().split('T')[0],
       readTime: formData.readTime || '5 min read',

@@ -1,33 +1,34 @@
 import React, { useState } from 'react';
 import {
+  LayoutDashboard,
+  Image as ImageIcon,
   Package,
+  DollarSign,
+  ShieldCheck,
+  BookOpen,
+  HelpCircle,
+  Briefcase,
+  Search as SearchIcon,
   FileSpreadsheet,
   MessageCircle,
-  Database,
-  DollarSign,
-  Layers,
-  ShieldCheck,
-  FolderOpen,
-  Briefcase,
-  Users,
-  HelpCircle,
+  Mail,
+  HardDrive,
+  ExternalLink,
   Globe,
-  Download,
-  ChevronRight,
-  SlidersHorizontal,
-  Search,
-  CheckCircle2,
-  Sparkles,
-  ExternalLink
+  X,
+  Sliders,
+  Share2,
+  Users
 } from 'lucide-react';
 import { AdminTabId } from '../AdminDashboard';
 
 export interface AdminSidebarProps {
   activeTab: AdminTabId;
   setActiveTab: (tab: AdminTabId) => void;
-  onViewPublicWebsite: () => void;
+  onViewPublicWebsite: (page?: 'home' | 'products' | 'about' | 'blog' | 'careers' | 'faq') => void;
   onBackupDatabase?: () => void;
   isBackingUp?: boolean;
+  onCloseMobile?: () => void;
   counts?: {
     quotes: number;
     pendingQuotes: number;
@@ -36,398 +37,366 @@ export interface AdminSidebarProps {
     waitingChatCount: number;
     inquiries: number;
     jobApplications: number;
+    pendingApplications?: number;
     certifications: number;
     articles: number;
     faqs: number;
+    socialLinks?: number;
   };
 }
 
-interface NavSectionItem {
+export interface NavItemConfig {
   id: AdminTabId;
   title: string;
-  subtitle: string;
+  helper: string;
   icon: React.ComponentType<{ className?: string }>;
-  category: 'Core Trade' | 'Content & Storefront';
-  badge?: string | null;
-  badgeColor?: string;
+  group: 'Start' | 'Website Sections' | 'Customers & SQL';
   count?: number | null;
+  attentionCount?: number;
+  attentionTone?: 'amber' | 'red' | 'emerald';
+  keywords: string;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   activeTab,
   setActiveTab,
   onViewPublicWebsite,
-  onBackupDatabase,
-  isBackingUp = false,
+  onCloseMobile,
   counts
 }) => {
   const [navSearch, setNavSearch] = useState('');
 
-  const navItems: NavSectionItem[] = [
-    // Core Trade Modules requested by user
+  const navItems: NavItemConfig[] = [
+    {
+      id: 'overview',
+      title: 'Dashboard',
+      helper: 'Summary & quick-edit map',
+      icon: LayoutDashboard,
+      group: 'Start',
+      keywords: 'home overview summary start guide dashboard'
+    },
+    {
+      id: 'visibility',
+      title: 'Sections & Visibility',
+      helper: 'Enable / disable sections & icons',
+      icon: Sliders,
+      group: 'Start',
+      keywords: 'enable disable toggle hide show section components social icons projects services clients team'
+    },
+    {
+      id: 'hero',
+      title: 'Hero Banner & Company Info',
+      helper: 'Home banners, metrics & contact',
+      icon: ImageIcon,
+      group: 'Website Sections',
+      keywords: 'banner hero slider text phone email address mission homepage company'
+    },
+    {
+      id: 'aboutContent',
+      title: 'About Us (Projects & Team)',
+      helper: 'Projects, services, clients, team',
+      icon: Users,
+      group: 'Website Sections',
+      keywords: 'about us projects services clients team members leadership case studies'
+    },
     {
       id: 'products',
-      title: 'Products & Catalog',
-      subtitle: 'Add, edit, remove products & specs',
+      title: 'Products',
+      helper: 'Add, edit or remove items',
       icon: Package,
-      category: 'Core Trade',
+      group: 'Website Sections',
       count: counts?.products ?? 0,
-      badge: null
-    },
-    {
-      id: 'quotes',
-      title: 'Quotations & RFQs',
-      subtitle: 'Underwrite, price & issue proforma',
-      icon: FileSpreadsheet,
-      category: 'Core Trade',
-      badge: counts?.pendingQuotes && counts.pendingQuotes > 0 ? `${counts.pendingQuotes} Pending` : null,
-      badgeColor: 'bg-amber-500 text-white animate-pulse',
-      count: counts?.quotes ?? 0
-    },
-    {
-      id: 'chat',
-      title: 'Live Commercial Chat',
-      subtitle: 'Buyer underwriting & real-time chat',
-      icon: MessageCircle,
-      category: 'Core Trade',
-      badge: counts?.waitingChatCount && counts.waitingChatCount > 0 ? `${counts.waitingChatCount} Unread` : null,
-      badgeColor: 'bg-red-500 text-white animate-pulse',
-      count: counts?.chatSessions ?? 0
-    },
-    {
-      id: 'database',
-      title: 'Database & Persistence',
-      subtitle: 'SQLite NVMe storage & snapshots',
-      icon: Database,
-      category: 'Core Trade',
-      badge: 'WAL Active',
-      badgeColor: 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+      keywords: 'catalog commodities products photos specifications add edit delete'
     },
     {
       id: 'pricing',
-      title: 'FOB Price Tariffs',
-      subtitle: 'Base rates, units & stock availability',
+      title: 'Prices & Stock',
+      helper: 'Quick price & stock updates',
       icon: DollarSign,
-      category: 'Core Trade',
-      count: counts?.products ?? 0
-    },
-
-    // Content & Enterprise Modules
-    {
-      id: 'hero',
-      title: 'Hero & Storefront',
-      subtitle: 'Carousel slides, metrics & mission',
-      icon: Layers,
-      category: 'Content & Storefront'
+      group: 'Website Sections',
+      count: counts?.products ?? 0,
+      keywords: 'fob rates tariff pricing availability inventory stock'
     },
     {
       id: 'quality',
-      title: 'Quality & Certificates',
-      subtitle: 'ISO, ENplus & laboratory audits',
+      title: 'Quality & Certifications',
+      helper: 'ISO, ASTM & lab standards',
       icon: ShieldCheck,
-      category: 'Content & Storefront',
-      count: counts?.certifications ?? 0
+      group: 'Website Sections',
+      count: counts?.certifications ?? 0,
+      keywords: 'iso astm quality standards audit certificates certifications'
     },
     {
       id: 'articles',
-      title: 'Market Intelligence',
-      subtitle: 'Export reports & industry insights',
-      icon: FolderOpen,
-      category: 'Content & Storefront',
-      count: counts?.articles ?? 0
-    },
-    {
-      id: 'careers',
-      title: 'Careers & Applicants',
-      subtitle: 'Job openings & candidate resumes',
-      icon: Briefcase,
-      category: 'Content & Storefront',
-      count: counts?.jobApplications ?? 0
-    },
-    {
-      id: 'inquiries',
-      title: 'Direct Trade Leads',
-      subtitle: 'Customer inquiries & contact forms',
-      icon: Users,
-      category: 'Content & Storefront',
-      count: counts?.inquiries ?? 0
+      title: 'Blog',
+      helper: 'News, guides & reports',
+      icon: BookOpen,
+      group: 'Website Sections',
+      count: counts?.articles ?? 0,
+      keywords: 'blog posts news knowledge hub whitepapers insights'
     },
     {
       id: 'faqs',
-      title: 'FAQ Knowledge Base',
-      subtitle: 'Export questions & shipping answers',
+      title: 'FAQ',
+      helper: 'Common buyer questions',
       icon: HelpCircle,
-      category: 'Content & Storefront',
-      count: counts?.faqs ?? 0
+      group: 'Website Sections',
+      count: counts?.faqs ?? 0,
+      keywords: 'faq questions answers shipping help'
+    },
+    {
+      id: 'careers',
+      title: 'Careers',
+      helper: 'Vacancies & resumes',
+      icon: Briefcase,
+      group: 'Website Sections',
+      count: counts?.jobApplications ?? 0,
+      attentionCount: counts?.pendingApplications ?? 0,
+      attentionTone: 'emerald',
+      keywords: 'careers jobs hiring applicants resumes'
+    },
+    {
+      id: 'social',
+      title: 'Social Media Links',
+      helper: 'Header, Footer & Contact icons',
+      icon: Share2,
+      group: 'Website Sections',
+      count: counts?.socialLinks ?? 0,
+      keywords: 'social media links icons linkedin whatsapp youtube instagram facebook twitter'
     },
     {
       id: 'seo',
-      title: 'SEO & Social Tags',
-      subtitle: 'Meta descriptions, canonicals & OG tags',
+      title: 'SEO & Sharing',
+      helper: 'Search titles & link previews',
       icon: Globe,
-      category: 'Content & Storefront'
+      group: 'Website Sections',
+      keywords: 'seo google metadata open graph social share card title description'
+    },
+    {
+      id: 'quotes',
+      title: 'RFQ Quotes',
+      helper: 'Price & send quotations',
+      icon: FileSpreadsheet,
+      group: 'Customers & SQL',
+      count: counts?.quotes ?? 0,
+      attentionCount: counts?.pendingQuotes ?? 0,
+      attentionTone: 'amber',
+      keywords: 'rfq quotation proforma invoice pricing buyers'
+    },
+    {
+      id: 'chat',
+      title: 'Live Chat',
+      helper: 'Reply to website visitors',
+      icon: MessageCircle,
+      group: 'Customers & SQL',
+      count: counts?.chatSessions ?? 0,
+      attentionCount: counts?.waitingChatCount ?? 0,
+      attentionTone: 'red',
+      keywords: 'chat messages support inbox reply visitors'
+    },
+    {
+      id: 'inquiries',
+      title: 'Contact Us Messages',
+      helper: 'Website contact forms',
+      icon: Mail,
+      group: 'Customers & SQL',
+      count: counts?.inquiries ?? 0,
+      keywords: 'leads inquiries emails forms contact us'
+    },
+    {
+      id: 'database',
+      title: 'SQL Database & Hostinger',
+      helper: 'MySQL export, media & backups',
+      icon: HardDrive,
+      group: 'Customers & SQL',
+      keywords: 'sql mysql hostinger backup snapshot storage database export php'
     }
   ];
 
-  const filteredNavItems = navItems.filter((item) => {
+  const filteredItems = navItems.filter((item) => {
     if (!navSearch.trim()) return true;
     const q = navSearch.toLowerCase();
-    return item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q);
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.helper.toLowerCase().includes(q) ||
+      item.keywords.includes(q)
+    );
   });
 
-  const coreTradeItems = filteredNavItems.filter((i) => i.category === 'Core Trade');
-  const contentItems = filteredNavItems.filter((i) => i.category === 'Content & Storefront');
+  const groups: Array<'Start' | 'Website Sections' | 'Customers & SQL'> = [
+    'Start',
+    'Website Sections',
+    'Customers & SQL'
+  ];
+
+  const handleSelect = (id: AdminTabId) => {
+    setActiveTab(id);
+    onCloseMobile?.();
+  };
 
   return (
-    <div className="space-y-4">
-      {/* Sidebar Container */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#d8e6d3] shadow-xs">
-        {/* Navigation Header */}
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#e8f3e2] text-[#2a6e3a] flex items-center justify-center">
-              <SlidersHorizontal className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-heading font-bold text-sm text-[#1b4d27]">
-                Management Navigation
-              </h2>
-              <p className="text-[10px] text-gray-500">
-                Switch module to manage on right
-              </p>
-            </div>
+    <div className="flex flex-col h-full bg-white border-r border-stone-200/90 select-none">
+      {/* Brand Header */}
+      <div className="h-16 px-5 flex items-center justify-between border-b border-stone-200/80 shrink-0">
+        <button
+          type="button"
+          onClick={() => handleSelect('overview')}
+          className="flex items-center gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b4d27] rounded-lg"
+        >
+          <div className="w-8 h-8 rounded-lg bg-[#1b4d27] text-[#f5b342] flex items-center justify-center font-heading font-bold text-xs tracking-tight shrink-0">
+            RB
           </div>
+          <div className="min-w-0">
+            <span className="font-heading font-bold text-sm text-stone-900 block leading-tight truncate">
+              Richmount Biofuels
+            </span>
+            <span className="text-[11px] text-stone-500 block leading-tight mt-0.5 truncate">
+              Website Manager
+            </span>
+          </div>
+        </button>
 
-          <span className="text-[10px] bg-[#f0f7eb] text-[#2a6e3a] font-extrabold px-2 py-0.5 rounded-full border border-[#cbe1c3]">
-            {navItems.length} Modules
-          </span>
-        </div>
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="lg:hidden p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 cursor-pointer"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
 
-        {/* Quick Filter Search for modules */}
-        <div className="relative mb-3">
-          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-2.5" />
+      {/* Quick Filter Input */}
+      <div className="px-4 pt-4 pb-2 shrink-0">
+        <div className="relative">
+          <SearchIcon className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
-            placeholder="Filter sections..."
-            className="w-full bg-[#f9fbf7] text-xs pl-8 pr-3 py-1.5 rounded-xl border border-gray-200 focus:outline-hidden focus:border-[#2a6e3a]"
+            placeholder="Find a section..."
+            className="w-full bg-stone-50 hover:bg-stone-100/70 focus:bg-white text-xs text-stone-800 placeholder:text-stone-400 pl-8 pr-7 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#1b4d27] focus:ring-2 focus:ring-[#1b4d27]/15 transition"
           />
-        </div>
-
-        {/* Navigation Items grouped by category */}
-        <div className="space-y-3">
-          {/* Core Trade Group */}
-          {coreTradeItems.length > 0 && (
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-2 mb-1.5">
-                Core Operations
-              </div>
-              <div className="space-y-1">
-                {coreTradeItems.map((section) => {
-                  const Icon = section.icon;
-                  const isActive = activeTab === section.id;
-
-                  return (
-                    <button
-                      key={section.id}
-                      type="button"
-                      onClick={() => setActiveTab(section.id)}
-                      className={`w-full group text-left p-2.5 rounded-2xl transition flex items-center justify-between cursor-pointer border ${
-                        isActive
-                          ? 'bg-[#1b4d27] text-white border-[#1b4d27] shadow-sm'
-                          : 'bg-[#fafcfa] hover:bg-[#f0f7eb] text-gray-800 border-gray-200/70 hover:border-[#cbe1c3]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition ${
-                            isActive
-                              ? 'bg-white/15 text-[#f5b342]'
-                              : 'bg-white text-[#2a6e3a] border border-gray-200/80 group-hover:bg-[#e8f3e2]'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <span
-                            className={`font-bold text-xs truncate block ${
-                              isActive ? 'text-white' : 'text-gray-900'
-                            }`}
-                          >
-                            {section.title}
-                          </span>
-                          <span
-                            className={`text-[10px] truncate block ${
-                              isActive ? 'text-white/80' : 'text-gray-500'
-                            }`}
-                          >
-                            {section.subtitle}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                        {section.badge ? (
-                          <span
-                            className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${section.badgeColor}`}
-                          >
-                            {section.badge}
-                          </span>
-                        ) : section.count !== undefined && section.count !== null ? (
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              isActive
-                                ? 'bg-white/20 text-white'
-                                : 'bg-gray-100 text-gray-600'
-                            }`}
-                          >
-                            {section.count}
-                          </span>
-                        ) : null}
-
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 transition-transform ${
-                            isActive
-                              ? 'text-[#f5b342] translate-x-0.5'
-                              : 'text-gray-300 group-hover:text-gray-500'
-                          }`}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {navSearch && (
+            <button
+              type="button"
+              onClick={() => setNavSearch('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-0.5 cursor-pointer"
+              aria-label="Clear search"
+            >
+              <X className="w-3 h-3" />
+            </button>
           )}
-
-          {/* Content Group */}
-          {contentItems.length > 0 && (
-            <div className="pt-2 border-t border-gray-100">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-2 mb-1.5">
-                Storefront &amp; Corporate
-              </div>
-              <div className="space-y-1">
-                {contentItems.map((section) => {
-                  const Icon = section.icon;
-                  const isActive = activeTab === section.id;
-
-                  return (
-                    <button
-                      key={section.id}
-                      type="button"
-                      onClick={() => setActiveTab(section.id)}
-                      className={`w-full group text-left p-2.5 rounded-2xl transition flex items-center justify-between cursor-pointer border ${
-                        isActive
-                          ? 'bg-[#1b4d27] text-white border-[#1b4d27] shadow-sm'
-                          : 'bg-[#fafcfa] hover:bg-[#f0f7eb] text-gray-800 border-gray-200/70 hover:border-[#cbe1c3]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition ${
-                            isActive
-                              ? 'bg-white/15 text-[#f5b342]'
-                              : 'bg-white text-[#2a6e3a] border border-gray-200/80 group-hover:bg-[#e8f3e2]'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <span
-                            className={`font-bold text-xs truncate block ${
-                              isActive ? 'text-white' : 'text-gray-900'
-                            }`}
-                          >
-                            {section.title}
-                          </span>
-                          <span
-                            className={`text-[10px] truncate block ${
-                              isActive ? 'text-white/80' : 'text-gray-500'
-                            }`}
-                          >
-                            {section.subtitle}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                        {section.count !== undefined && section.count !== null && (
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              isActive
-                                ? 'bg-white/20 text-white'
-                                : 'bg-gray-100 text-gray-600'
-                            }`}
-                          >
-                            {section.count}
-                          </span>
-                        )}
-
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 transition-transform ${
-                            isActive
-                              ? 'text-[#f5b342] translate-x-0.5'
-                              : 'text-gray-300 group-hover:text-gray-500'
-                          }`}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* View Public Storefront Action in Sidebar */}
-        <div className="mt-4 pt-3 border-t border-gray-100">
-          <button
-            type="button"
-            onClick={onViewPublicWebsite}
-            className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#1b4d27] hover:bg-[#255e34] text-white transition cursor-pointer shadow-xs group"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-white/15 text-[#f5b342] flex items-center justify-center">
-                <Globe className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <div className="font-bold text-xs">View Public Website</div>
-                <div className="text-[10px] text-white/70">Preview storefront mode</div>
-              </div>
-            </div>
-            <ExternalLink className="w-4 h-4 text-white/50 group-hover:text-white group-hover:translate-x-0.5 transition" />
-          </button>
         </div>
       </div>
 
-      {/* Persistence & Database Health Card in Left Sidebar */}
-      <div className="bg-white rounded-3xl p-4.5 border border-[#d8e6d3] text-xs space-y-2.5 shadow-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-[#1b4d27] text-xs flex items-center gap-1.5">
-            <Database className="w-3.5 h-3.5 text-[#2a6e3a]" />
-            Storage &amp; Persistence
-          </span>
-          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-            WAL Active
-          </span>
-        </div>
-        <p className="text-[11px] text-gray-600 leading-relaxed">
-          Persistent disk sync is active. Changes to products, tariffs, or RFQs commit directly to the NVMe SQLite database.
-        </p>
-        {onBackupDatabase && (
-          <button
-            type="button"
-            onClick={onBackupDatabase}
-            disabled={isBackingUp}
-            className="w-full flex items-center justify-center gap-2 bg-[#f4f7ee] hover:bg-[#eaf3e6] border border-[#cbe1c3] text-[#1b4d27] font-bold py-2 px-3 rounded-xl transition cursor-pointer text-xs shadow-2xs disabled:opacity-60"
-          >
-            <Download className="w-3.5 h-3.5 text-[#2a6e3a]" />
-            <span>{isBackingUp ? 'Generating Snapshot...' : 'Generate Database Backup'}</span>
-          </button>
+      {/* Scrollable Navigation Groups */}
+      <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5" aria-label="Admin sections">
+        {groups.map((groupName) => {
+          const items = filteredItems.filter((item) => item.group === groupName);
+          if (items.length === 0) return null;
+
+          return (
+            <div key={groupName}>
+              {groupName !== 'Start' && (
+                <div className="px-3 mb-1.5 text-[11px] font-semibold text-stone-400 tracking-wide">
+                  {groupName}
+                </div>
+              )}
+              <div className="space-y-0.5">
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const hasAttention = (item.attentionCount ?? 0) > 0;
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelect(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left transition-colors duration-150 cursor-pointer group ${
+                        isActive
+                          ? 'bg-[#1b4d27] text-white'
+                          : 'text-stone-700 hover:bg-stone-100 hover:text-stone-950'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 transition-colors ${
+                            isActive
+                              ? 'text-[#f5c869]'
+                              : 'text-stone-400 group-hover:text-[#1b4d27]'
+                          }`}
+                        />
+                        <span className="text-[13px] font-medium truncate whitespace-nowrap">
+                          {item.title}
+                        </span>
+                      </div>
+
+                      <div className="shrink-0 flex items-center gap-1.5 tabular-nums">
+                        {hasAttention ? (
+                          <span
+                            className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : item.attentionTone === 'red'
+                                ? 'bg-red-50 text-red-700'
+                                : item.attentionTone === 'amber'
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'bg-emerald-50 text-emerald-800'
+                            }`}
+                          >
+                            {item.attentionCount} new
+                          </span>
+                        ) : item.count !== undefined && item.count !== null ? (
+                          <span
+                            className={`text-xs font-medium ${
+                              isActive ? 'text-white/75' : 'text-stone-400'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+
+        {filteredItems.length === 0 && (
+          <div className="px-3 py-8 text-center">
+            <p className="text-xs font-medium text-stone-600">No sections match "{navSearch}"</p>
+            <button
+              type="button"
+              onClick={() => setNavSearch('')}
+              className="mt-2 text-xs font-semibold text-[#1b4d27] hover:underline cursor-pointer"
+            >
+              Show all sections
+            </button>
+          </div>
         )}
+      </nav>
+
+      {/* Bottom Live Website Shortcut */}
+      <div className="p-3 border-t border-stone-200/80 shrink-0">
+        <button
+          type="button"
+          onClick={() => onViewPublicWebsite('home')}
+          className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-800 transition cursor-pointer group"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Globe className="w-4 h-4 text-[#1b4d27] shrink-0" />
+            <span className="text-xs font-semibold truncate whitespace-nowrap">
+              Open Live Website
+            </span>
+          </div>
+          <ExternalLink className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-700 shrink-0" />
+        </button>
       </div>
     </div>
   );

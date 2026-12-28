@@ -6,20 +6,28 @@ import {
   Clock,
   Send,
   MessageSquare,
-  ShieldCheck,
   CheckCircle2,
-  Building2
+  MessageCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { SocialLinksBar } from './SocialLinksBar';
 
 export const SupportSection: React.FC = () => {
-  const { submitInquiry, products, currentUser } = useApp();
+  const { submitInquiry, products, currentUser, companyInfo, sectionVisibility } = useApp();
+
+  const brandName = companyInfo.companyName || 'Richmount Biofuels';
+  const hqAddress =
+    companyInfo.hqAddress || 'Door No. 14/280, Commercial Port Corridor, Cochin / Mumbai, India';
+  const emailAddress = companyInfo.email || 'info@richmountbiofuels.com';
+  const phoneNumber = companyInfo.phone || '+91 8921517645';
+  const whatsappNumber = companyInfo.whatsapp || phoneNumber;
+  const whatsappDigits = whatsappNumber.replace(/[^\d]/g, '');
 
   const [name, setName] = useState(currentUser.name);
   const [company, setCompany] = useState(currentUser.company);
   const [email, setEmail] = useState(currentUser.email);
-  const [phone, setPhone] = useState('+91 8921517645');
-  const [commodity, setCommodity] = useState('Wood Chips (Screened G30/G50)');
+  const [phone, setPhone] = useState(phoneNumber);
+  const [commodity, setCommodity] = useState(products[0]?.name || 'Wood Chips (Screened G30/G50)');
   const [estimatedTonnage, setEstimatedTonnage] = useState('100 MT');
   const [message, setMessage] = useState('Inquiring about monthly CIF contract supply to Rotterdam.');
   const [isSuccess, setIsSuccess] = useState(false);
@@ -51,10 +59,10 @@ export const SupportSection: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[#2a6e3a] uppercase tracking-wider bg-[#e8f3e2] px-3.5 py-1 rounded-full mb-3">
             <MessageSquare className="w-3.5 h-3.5 text-[#2a6e3a]" />
-            <span>Commercial Inquiries &amp; Global Support</span>
+            <span>Contact Us &amp; Commercial Trade Desk</span>
           </div>
           <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#1b4d27] tracking-tight">
-            Connect with our Commercial Trade Team
+            Connect with {brandName}
           </h2>
           <p className="text-gray-600 text-sm sm:text-base mt-2">
             Reach out directly for sample dispatches, bulk commodity supply contracts, or technical boiler consultations.
@@ -67,13 +75,14 @@ export const SupportSection: React.FC = () => {
           <div className="lg:col-span-5 bg-gradient-to-br from-[#1b4d27] to-[#132c18] text-white rounded-3xl p-8 shadow-xl flex flex-col justify-between">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#f5b342] block mb-2">
-                Richexim Group Headquarters
+                Global Export Headquarters
               </span>
               <h3 className="font-heading text-2xl font-black tracking-tight mb-4">
-                Richmount Exim International
+                {brandName}
               </h3>
               <p className="text-xs sm:text-sm text-white/85 leading-relaxed mb-6">
-                Specialized Manufacturers, Processors &amp; Exporters of Biofuels, Biomass Energy Alternatives, Coconut Charcoal, and Industrial Activated Carbon.
+                {companyInfo.mission ||
+                  'Specialized Manufacturers, Processors & Exporters of Biofuels, Biomass Energy Alternatives, Coconut Charcoal, and Industrial Activated Carbon.'}
               </p>
 
               <div className="space-y-4 text-xs">
@@ -83,7 +92,7 @@ export const SupportSection: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold block text-white">Registered Corporate Hub</span>
-                    <span className="text-white/80">Door No. 14/280, Commercial Port Corridor, Cochin / Mumbai, India</span>
+                    <span className="text-white/80">{hqAddress}</span>
                   </div>
                 </div>
 
@@ -93,7 +102,9 @@ export const SupportSection: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold block text-white">Corporate Inquiries</span>
-                    <span className="text-white/80">info@richexim.com • richmount.pvt@outlook.com</span>
+                    <a href={`mailto:${emailAddress}`} className="text-white/80 hover:text-white transition">
+                      {emailAddress}
+                    </a>
                   </div>
                 </div>
 
@@ -103,7 +114,7 @@ export const SupportSection: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold block text-white">International Trade Desk &amp; WhatsApp</span>
-                    <span className="text-white/80">+91 8921517645 (24/7 Response Desk)</span>
+                    <span className="text-white/80">{phoneNumber} (24/7 Response Desk)</span>
                   </div>
                 </div>
 
@@ -116,6 +127,24 @@ export const SupportSection: React.FC = () => {
                     <span className="text-white/80">08:00 – 20:00 IST (UTC +5:30) • Operations 7 Days</span>
                   </div>
                 </div>
+              </div>
+
+              {sectionVisibility.components.whatsappButton && whatsappDigits && (
+                <div className="mt-6">
+                  <a
+                    href={`https://wa.me/${whatsappDigits}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-[#0c2614] font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Chat Directly on WhatsApp</span>
+                  </a>
+                </div>
+              )}
+
+              <div className="mt-5">
+                <SocialLinksBar variant="dark" />
               </div>
             </div>
 

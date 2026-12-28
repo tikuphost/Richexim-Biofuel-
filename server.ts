@@ -1,20 +1,301 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
-import { getDatabase, saveDatabaseToDisk, getDatabaseBuffer, getDatabaseStats } from './server/db.ts';
+import {
+  getDatabase,
+  saveDatabaseToDisk,
+  getDatabaseBuffer,
+  getDatabaseStats,
+  exportDatabaseAsMySql
+} from './server/db.ts';
 
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '12mb' }));
+app.use(express.urlencoded({ extended: true, limit: '12mb' }));
 
 // Initialize SQLite database
 getDatabase().then(() => {
-  console.log('[Richmount Exim Server] SQLite database initialized successfully.');
+  console.log('[Richmount Biofuels Server] SQLite database initialized successfully.');
 }).catch((err) => {
-  console.error('[Richmount Exim Server] Failed to initialize SQLite database:', err);
+  console.error('[Richmount Biofuels Server] Failed to initialize SQLite database:', err);
+});
+
+// ==================== SECURITY & AUTH HELPERS ====================
+
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || !storedHash.startsWith('scrypt:')) return false;
+  const parts = storedHash.split(':');
+  if (parts.length !== 3) return false;
+  const [, salt, hashHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const storedBuf = Buffer.from(hashHex, 'hex');
+  if (derived.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(derived, storedBuf);
+}
+
+function timingSafeStringCompare(a: string, b: string): boolean {
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function hashSessionToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function getEnvAdminCredentials(): { username: string; password: string } | null {
+  const envPass = (process.env.ADMIN_PASSWORD || '').trim();
+  if (!envPass) return null;
+  const envUser = (process.env.ADMIN_USERNAME || 'admin@richmountbiofuels.com').trim();
+  return { username: envUser, password: envPass };
+}
+
+function extractBearerToken(req: Request): string | null {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) {
+    const token = auth.slice(7).trim();
+    return token || null;
+  }
+  return null;
+}
+
+function validateSafeUrl(raw: string, allowRelative = false): boolean {
+  const value = (raw || '').trim();
+  if (!value) return false;
+  if (allowRelative && (value.startsWith('./') || value.startsWith('/'))) return true;
+  try {
+    const parsed = new URL(value);
+    return ['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+async function getAuthenticatedAdmin(req: Request): Promise<{ id: string; username: string; displayName: string; role: string } | null> {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  const db = await getDatabase();
+  const tokenHash = hashSessionToken(token);
+  const stmt = db.prepare('SELECT userId, username, displayName, expiresAt FROM admin_sessions WHERE tokenHash = ?');
+  stmt.bind([tokenHash]);
+  let sessionRow: any = null;
+  if (stmt.step()) {
+    sessionRow = stmt.getAsObject();
+  }
+  stmt.free();
+  if (!sessionRow) return null;
+  if (new Date(sessionRow.expiresAt).getTime() < Date.now()) {
+    db.run('DELETE FROM admin_sessions WHERE tokenHash = ?', [tokenHash]);
+    saveDatabaseToDisk();
+    return null;
+  }
+  return {
+    id: String(sessionRow.userId),
+    username: String(sessionRow.username),
+    displayName: String(sessionRow.displayName),
+    role: 'Admin'
+  };
+}
+
+function createAdminSession(db: any, user: { id: string; username: string; displayName: string }): string {
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashSessionToken(token);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  // Prune expired sessions
+  db.run('DELETE FROM admin_sessions WHERE expiresAt < ?', [now.toISOString()]);
+  db.run(
+    'INSERT INTO admin_sessions (tokenHash, userId, username, displayName, createdAt, expiresAt) VALUES (?, ?, ?, ?, ?, ?)',
+    [tokenHash, user.id, user.username, user.displayName, now.toISOString(), expiresAt]
+  );
+  saveDatabaseToDisk();
+  return token;
+}
+
+async function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
+  try {
+    const admin = await getAuthenticatedAdmin(req);
+    if (!admin) {
+      return res.status(401).json({ error: 'Administrator authentication required. Please sign in.' });
+    }
+    (req as any).adminUser = admin;
+    next();
+  } catch (err: any) {
+    res.status(500).json({ error: 'Authentication verification error' });
+  }
+}
+
+// ==================== AUTHENTICATION ROUTES ====================
+
+app.get('/api/auth/status', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const envCreds = getEnvAdminCredentials();
+    const countRes = db.exec('SELECT COUNT(*) as count FROM admin_users');
+    const adminCount = (countRes.length > 0 && countRes[0].values.length > 0) ? Number(countRes[0].values[0][0]) : 0;
+    const setupRequired = !envCreds && adminCount === 0;
+    const user = await getAuthenticatedAdmin(req);
+
+    res.json({
+      setupRequired,
+      envConfigured: Boolean(envCreds),
+      authenticated: Boolean(user),
+      user
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/setup', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    if (getEnvAdminCredentials()) {
+      return res.status(403).json({ error: 'Admin credentials are managed via environment variables.' });
+    }
+    const countRes = db.exec('SELECT COUNT(*) as count FROM admin_users');
+    const adminCount = (countRes.length > 0 && countRes[0].values.length > 0) ? Number(countRes[0].values[0][0]) : 0;
+    if (adminCount > 0) {
+      return res.status(403).json({ error: 'Administrator account is already configured. Please sign in.' });
+    }
+
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const displayName = String(req.body?.displayName || 'Administrator').trim();
+    const password = String(req.body?.password || '');
+
+    if (!username || username.length < 3 || username.length > 160) {
+      return res.status(400).json({ error: 'Please enter a valid admin email or username (min 3 characters).' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    }
+
+    const now = new Date().toISOString();
+    const userId = 'admin-' + crypto.randomBytes(8).toString('hex');
+    const passwordHash = hashPassword(password);
+
+    db.run(
+      'INSERT INTO admin_users (id, username, displayName, passwordHash, role, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [userId, username, displayName || 'Administrator', passwordHash, 'Admin', now, now]
+    );
+
+    const user = { id: userId, username, displayName: displayName || 'Administrator', role: 'Admin' };
+    const token = createAdminSession(db, user);
+    res.status(201).json({ success: true, token, user });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const usernameInput = String(req.body?.username || '').trim().toLowerCase();
+    const passwordInput = String(req.body?.password || '');
+
+    if (!usernameInput || !passwordInput) {
+      return res.status(400).json({ error: 'Username and password are required.' });
+    }
+
+    // 1. Environment variable override takes priority when set
+    const envCreds = getEnvAdminCredentials();
+    if (envCreds) {
+      const userMatches = timingSafeStringCompare(usernameInput, envCreds.username.toLowerCase());
+      const passMatches = timingSafeStringCompare(passwordInput, envCreds.password);
+      if (!userMatches || !passMatches) {
+        return res.status(401).json({ error: 'Invalid administrator username or password.' });
+      }
+      const user = { id: 'admin-env', username: envCreds.username, displayName: 'Executive Administrator', role: 'Admin' };
+      const token = createAdminSession(db, user);
+      return res.json({ success: true, token, user });
+    }
+
+    // 2. Verify against SQL admin_users table
+    const stmt = db.prepare('SELECT id, username, displayName, passwordHash, role FROM admin_users WHERE LOWER(username) = ?');
+    stmt.bind([usernameInput]);
+    let row: any = null;
+    if (stmt.step()) {
+      row = stmt.getAsObject();
+    }
+    stmt.free();
+
+    if (!row || !verifyPassword(passwordInput, String(row.passwordHash || ''))) {
+      return res.status(401).json({ error: 'Invalid administrator username or password.' });
+    }
+
+    const user = {
+      id: String(row.id),
+      username: String(row.username),
+      displayName: String(row.displayName || 'Administrator'),
+      role: String(row.role || 'Admin')
+    };
+    const token = createAdminSession(db, user);
+    res.json({ success: true, token, user });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  try {
+    const token = extractBearerToken(req);
+    if (token) {
+      const db = await getDatabase();
+      db.run('DELETE FROM admin_sessions WHERE tokenHash = ?', [hashSessionToken(token)]);
+      saveDatabaseToDisk();
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/change-password', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    if (getEnvAdminCredentials()) {
+      return res.status(400).json({ error: 'Password is controlled by the ADMIN_PASSWORD environment variable.' });
+    }
+    const admin = (req as any).adminUser;
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+    }
+
+    const db = await getDatabase();
+    const stmt = db.prepare('SELECT id, passwordHash FROM admin_users WHERE id = ?');
+    stmt.bind([admin.id]);
+    let row: any = null;
+    if (stmt.step()) row = stmt.getAsObject();
+    stmt.free();
+
+    if (!row || !verifyPassword(currentPassword, String(row.passwordHash || ''))) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const newHash = hashPassword(newPassword);
+    db.run('UPDATE admin_users SET passwordHash = ?, updatedAt = ? WHERE id = ?', [
+      newHash,
+      new Date().toISOString(),
+      admin.id
+    ]);
+    saveDatabaseToDisk();
+    res.json({ success: true, message: 'Administrator password updated successfully.' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // ==================== API ROUTES ====================
@@ -23,15 +304,14 @@ getDatabase().then(() => {
 app.get('/api/health', (req: Request, res: Response) => {
   res.json({
     status: 'ok',
-    service: 'Richmount Exim Enterprise API',
-    parentGroup: 'Richexim Group',
+    service: 'Richmount Biofuels Enterprise API',
     uptime: process.uptime(),
     timestamp: new Date().toISOString()
   });
 });
 
 // Database Telemetry & Stats
-app.get('/api/database/stats', async (req: Request, res: Response) => {
+app.get('/api/database/stats', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     await getDatabase();
     const stats = getDatabaseStats();
@@ -41,12 +321,12 @@ app.get('/api/database/stats', async (req: Request, res: Response) => {
   }
 });
 
-// Binary Snapshot Backup Download API (e.g. for NVMe SSD hosting)
-app.get('/api/database/backup/create', async (req: Request, res: Response) => {
+// Binary Snapshot Backup Download API
+app.get('/api/database/backup/create', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     await getDatabase();
     const buffer = getDatabaseBuffer();
-    const filename = `richmount-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`;
+    const filename = `richmount-biofuels-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`;
 
     res.setHeader('Content-Type', 'application/x-sqlite3');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -54,6 +334,20 @@ app.get('/api/database/backup/create', async (req: Request, res: Response) => {
     res.send(buffer);
   } catch (err: any) {
     res.status(500).json({ error: 'Backup creation failed: ' + err.message });
+  }
+});
+
+// Hostinger Shared Business MySQL / MariaDB SQL Export
+app.get('/api/database/export-mysql', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const sqlDump = exportDatabaseAsMySql(db);
+    const filename = `richmount_biofuels_hostinger_${new Date().toISOString().split('T')[0]}.sql`;
+    res.setHeader('Content-Type', 'application/sql; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(sqlDump);
+  } catch (err: any) {
+    res.status(500).json({ error: 'MySQL export failed: ' + err.message });
   }
 });
 
@@ -92,6 +386,8 @@ app.get('/api/data/all', async (req: Request, res: Response) => {
     const seoRaw = queryAll('SELECT * FROM seo_metadata');
     const faqsRaw = queryAll('SELECT * FROM faqs ORDER BY id ASC');
     const siteContentRaw = queryAll('SELECT * FROM site_content');
+    const socialLinksRaw = queryAll('SELECT * FROM social_links ORDER BY sortOrder ASC, label ASC');
+    const mediaAssetsRaw = queryAll('SELECT id, name, category, url, mimeType, sizeBytes, createdAt FROM media_assets ORDER BY createdAt DESC');
 
     // Parse JSON string fields safely
     const products = productsRaw.map((p) => ({
@@ -140,6 +436,12 @@ app.get('/api/data/all', async (req: Request, res: Response) => {
       tags: typeof f.tags === 'string' ? JSON.parse(f.tags || '[]') : (f.tags || [])
     }));
 
+    const socialLinks = socialLinksRaw.map((s) => ({
+      ...s,
+      enabled: Boolean(s.enabled),
+      sortOrder: Number(s.sortOrder || 0)
+    }));
+
     const siteContent: Record<string, any> = {};
     siteContentRaw.forEach((row: any) => {
       try {
@@ -150,6 +452,12 @@ app.get('/api/data/all', async (req: Request, res: Response) => {
     });
 
     const dbStats = getDatabaseStats();
+    const persistedMetrics = siteContent.metrics || {
+      annualTonnage: '65,500+ MT',
+      countriesExported: '30+',
+      clientsServed: '300+',
+      yearsExperience: '30+ Yrs'
+    };
 
     res.json({
       products,
@@ -160,22 +468,172 @@ app.get('/api/data/all', async (req: Request, res: Response) => {
       careers,
       faqs,
       siteContent,
+      socialLinks,
+      mediaAssets: mediaAssetsRaw,
       jobApplications: applicationsRaw,
       inquiries: inquiriesRaw,
       chatHistory,
       chatSessions,
       databaseStats: dbStats,
       seoMetadata,
-      metrics: {
-        countriesExported: 42,
-        annualTonnageMT: 185000,
-        qualityAccreditations: certsRaw.length,
-        co2OffsetMT: 420000,
-        totalOrdersCompleted: 1450 + quotes.length
-      }
+      metrics: persistedMetrics
     });
   } catch (err: any) {
     console.error('[API /data/all] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Social Media Links CRUD (SQL-backed)
+app.get('/api/social-links', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const rows = executeQuery(db, 'SELECT * FROM social_links ORDER BY sortOrder ASC, label ASC');
+    res.json(rows.map((r) => ({ ...r, enabled: Boolean(r.enabled), sortOrder: Number(r.sortOrder || 0) })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/social-links', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const { id, platform, label, url, handle, enabled, sortOrder } = req.body;
+    if (!platform || !label || !url || !validateSafeUrl(url)) {
+      return res.status(400).json({ error: 'Valid platform, label, and http(s)/mailto/tel URL are required.' });
+    }
+    const recId = id || 'soc-' + Date.now();
+    db.run(
+      'INSERT OR REPLACE INTO social_links (id, platform, label, url, handle, enabled, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [recId, String(platform).trim(), String(label).trim(), String(url).trim(), String(handle || '').trim(), enabled !== false ? 1 : 0, Number(sortOrder || 0)]
+    );
+    saveDatabaseToDisk();
+    res.status(201).json({
+      id: recId,
+      platform: String(platform).trim(),
+      label: String(label).trim(),
+      url: String(url).trim(),
+      handle: String(handle || '').trim(),
+      enabled: enabled !== false,
+      sortOrder: Number(sortOrder || 0)
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/social-links/:id', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const { platform, label, url, handle, enabled, sortOrder } = req.body;
+    if (url && !validateSafeUrl(url)) {
+      return res.status(400).json({ error: 'Invalid social media URL.' });
+    }
+    db.run(
+      'UPDATE social_links SET platform = ?, label = ?, url = ?, handle = ?, enabled = ?, sortOrder = ? WHERE id = ?',
+      [String(platform || 'website').trim(), String(label || '').trim(), String(url || '').trim(), String(handle || '').trim(), enabled !== false ? 1 : 0, Number(sortOrder || 0), req.params.id]
+    );
+    saveDatabaseToDisk();
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/social-links/:id', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    db.run('DELETE FROM social_links WHERE id = ?', [req.params.id]);
+    saveDatabaseToDisk();
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// SQL Media Library & Image Uploads (stores images directly in SQL for Hostinger & local portability)
+app.get('/api/media', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const rows = executeQuery(db, 'SELECT id, name, category, url, mimeType, sizeBytes, createdAt FROM media_assets ORDER BY createdAt DESC');
+    res.json(rows);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/media/:id/file', async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const stmt = db.prepare('SELECT mimeType, dataUrl, url FROM media_assets WHERE id = ?');
+    stmt.bind([req.params.id]);
+    let row: any = null;
+    if (stmt.step()) row = stmt.getAsObject();
+    stmt.free();
+
+    if (!row) return res.status(404).send('Image not found');
+    const dataUrl = String(row.dataUrl || '');
+    const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,(.+)$/i);
+    if (match) {
+      const buf = Buffer.from(match[2], 'base64');
+      res.setHeader('Content-Type', match[1]);
+      res.setHeader('Cache-Control', 'public, max-age=31536000');
+      return res.send(buf);
+    }
+    return res.status(404).send('No binary image stored for this asset');
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/media', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    const { name, category, dataUrl, url } = req.body;
+    const id = 'media-' + Date.now();
+    const now = new Date().toISOString();
+
+    if (typeof dataUrl === 'string' && dataUrl.trim()) {
+      const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+      if (!match) {
+        return res.status(400).json({ error: 'Only JPEG, PNG, WebP, or GIF image uploads are supported.' });
+      }
+      const mimeType = match[1].toLowerCase();
+      const sizeBytes = Math.ceil((match[2].length * 3) / 4);
+      if (sizeBytes > 5 * 1024 * 1024) {
+        return res.status(400).json({ error: 'Image size must be under 5 MB.' });
+      }
+      const assetUrl = `./api/media/${id}/file`;
+      db.run(
+        'INSERT INTO media_assets (id, name, category, url, mimeType, dataUrl, sizeBytes, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, String(name || 'Uploaded Image').trim(), String(category || 'General').trim(), assetUrl, mimeType, dataUrl, sizeBytes, now]
+      );
+      saveDatabaseToDisk();
+      return res.status(201).json({ id, name: String(name || 'Uploaded Image').trim(), category: String(category || 'General').trim(), url: assetUrl, mimeType, sizeBytes, createdAt: now });
+    }
+
+    if (typeof url === 'string' && validateSafeUrl(url, true)) {
+      db.run(
+        'INSERT INTO media_assets (id, name, category, url, mimeType, dataUrl, sizeBytes, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, String(name || 'External Image').trim(), String(category || 'General').trim(), url.trim(), 'image/jpeg', '', 0, now]
+      );
+      saveDatabaseToDisk();
+      return res.status(201).json({ id, name: String(name || 'External Image').trim(), category: String(category || 'General').trim(), url: url.trim(), mimeType: 'image/jpeg', sizeBytes: 0, createdAt: now });
+    }
+
+    return res.status(400).json({ error: 'Provide either a valid uploaded image or an image URL.' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/media/:id', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const db = await getDatabase();
+    db.run('DELETE FROM media_assets WHERE id = ?', [req.params.id]);
+    saveDatabaseToDisk();
+    res.json({ success: true });
+  } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
@@ -189,8 +647,8 @@ app.get('/api/metadata', (req: Request, res: Response) => {
       res.json(JSON.parse(content));
     } else {
       res.json({
-        name: 'Richmount Exim',
-        description: 'Enterprise export and supply chain portal for Richmount Exim (Richexim Group) specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator.',
+        name: 'Richmount Biofuels',
+        description: 'Enterprise export and supply chain portal for Richmount Biofuels specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator.',
         requestFramePermissions: [],
         majorCapabilities: ['MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API']
       });
@@ -201,13 +659,13 @@ app.get('/api/metadata', (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/metadata', (req: Request, res: Response) => {
+app.put('/api/metadata', requireAdminAuth, (req: Request, res: Response) => {
   try {
     const { name, description } = req.body;
     const metadataPath = path.join(process.cwd(), 'metadata.json');
     let current: any = {
-      name: 'Richmount Exim',
-      description: 'Enterprise export and supply chain portal for Richmount Exim (Richexim Group) specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator.',
+      name: 'Richmount Biofuels',
+      description: 'Enterprise export and supply chain portal for Richmount Biofuels specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator.',
       requestFramePermissions: [],
       majorCapabilities: ['MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API']
     };
@@ -226,17 +684,20 @@ app.put('/api/metadata', (req: Request, res: Response) => {
     }
     fs.writeFileSync(metadataPath, JSON.stringify(current, null, 2), 'utf-8');
 
-    // Keep HTML entry point in sync
+    // Keep HTML entry point in sync (escape HTML entities)
+    const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const indexPath = path.join(process.cwd(), 'index.html');
     if (fs.existsSync(indexPath)) {
       let html = fs.readFileSync(indexPath, 'utf-8');
       if (current.name) {
-        html = html.replace(/<title>.*?<\/title>/i, `<title>${current.name}</title>`);
-        html = html.replace(/<meta property="og:title" content=".*?"\s*\/?>/i, `<meta property="og:title" content="${current.name}" />`);
+        const safeName = escapeHtml(current.name);
+        html = html.replace(/<title>.*?<\/title>/i, `<title>${safeName}</title>`);
+        html = html.replace(/<meta property="og:title" content=".*?"\s*\/?>/i, `<meta property="og:title" content="${safeName}" />`);
       }
       if (current.description) {
-        html = html.replace(/<meta name="description" content=".*?"\s*\/?>/i, `<meta name="description" content="${current.description}" />`);
-        html = html.replace(/<meta property="og:description" content=".*?"\s*\/?>/i, `<meta property="og:description" content="${current.description}" />`);
+        const safeDesc = escapeHtml(current.description);
+        html = html.replace(/<meta name="description" content=".*?"\s*\/?>/i, `<meta name="description" content="${safeDesc}" />`);
+        html = html.replace(/<meta property="og:description" content=".*?"\s*\/?>/i, `<meta property="og:description" content="${safeDesc}" />`);
       }
       fs.writeFileSync(indexPath, html, 'utf-8');
     }
@@ -274,7 +735,7 @@ app.get('/api/seo', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/seo/:pageKey', async (req: Request, res: Response) => {
+app.put('/api/seo/:pageKey', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const pageKey = req.params.pageKey;
@@ -323,7 +784,7 @@ app.put('/api/seo/:pageKey', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/seo/:pageKey', async (req: Request, res: Response) => {
+app.post('/api/seo/:pageKey', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const pageKey = req.params.pageKey;
@@ -373,7 +834,7 @@ app.post('/api/seo/:pageKey', async (req: Request, res: Response) => {
 });
 
 // Products CRUD
-app.post('/api/products', async (req: Request, res: Response) => {
+app.post('/api/products', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const p = req.body;
@@ -402,7 +863,7 @@ app.post('/api/products', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/products/:id', async (req: Request, res: Response) => {
+app.put('/api/products/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const p = req.body;
@@ -433,7 +894,7 @@ app.put('/api/products/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/products/:id', async (req: Request, res: Response) => {
+app.delete('/api/products/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM products WHERE id = ?', [req.params.id]);
@@ -476,7 +937,7 @@ app.post('/api/quotes', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/quotes/:id', async (req: Request, res: Response) => {
+app.put('/api/quotes/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const q = req.body;
@@ -522,7 +983,7 @@ app.put('/api/quotes/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/quotes/:id', async (req: Request, res: Response) => {
+app.delete('/api/quotes/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM quotes WHERE id = ?', [req.params.id]);
@@ -538,8 +999,10 @@ app.post('/api/articles', async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const a = req.body;
+    const admin = await getAuthenticatedAdmin(req);
     const id = a.id || 'art-' + Date.now();
-    const slug = a.slug || a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const slug = a.slug || String(a.title || 'article').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const safeStatus = admin ? (a.status || 'Approved') : 'Pending Moderation';
 
     db.run(`
       INSERT INTO articles (id, title, slug, excerpt, content, category, author, authorRole, date, readTime, status, tags, views)
@@ -547,17 +1010,17 @@ app.post('/api/articles', async (req: Request, res: Response) => {
     `, [
       id, a.title, slug, a.excerpt, a.content, a.category, a.author, a.authorRole || 'Contributor',
       a.date || new Date().toISOString().split('T')[0], a.readTime || '4 min read',
-      a.status || 'Pending Moderation', JSON.stringify(a.tags || []), 0
+      safeStatus, JSON.stringify(a.tags || []), 0
     ]);
 
     saveDatabaseToDisk();
-    res.json({ success: true, id, slug });
+    res.json({ success: true, id, slug, status: safeStatus });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.put('/api/articles/:id', async (req: Request, res: Response) => {
+app.put('/api/articles/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const a = req.body;
@@ -580,7 +1043,7 @@ app.put('/api/articles/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/articles/:id', async (req: Request, res: Response) => {
+app.delete('/api/articles/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM articles WHERE id = ?', [req.params.id]);
@@ -614,7 +1077,7 @@ app.post('/api/inquiries', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/inquiries/:id', async (req: Request, res: Response) => {
+app.put('/api/inquiries/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const { status } = req.body;
@@ -626,7 +1089,7 @@ app.put('/api/inquiries/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/inquiries/:id', async (req: Request, res: Response) => {
+app.delete('/api/inquiries/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM inquiries WHERE id = ?', [req.params.id]);
@@ -638,7 +1101,7 @@ app.delete('/api/inquiries/:id', async (req: Request, res: Response) => {
 });
 
 // Certifications CRUD
-app.post('/api/certifications', async (req: Request, res: Response) => {
+app.post('/api/certifications', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const c = req.body;
@@ -657,7 +1120,7 @@ app.post('/api/certifications', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/certifications/:id', async (req: Request, res: Response) => {
+app.put('/api/certifications/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const c = req.body;
@@ -678,7 +1141,7 @@ app.put('/api/certifications/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/certifications/:id', async (req: Request, res: Response) => {
+app.delete('/api/certifications/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM certifications WHERE id = ?', [req.params.id]);
@@ -690,7 +1153,7 @@ app.delete('/api/certifications/:id', async (req: Request, res: Response) => {
 });
 
 // Careers Postings CRUD
-app.post('/api/careers', async (req: Request, res: Response) => {
+app.post('/api/careers', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const c = req.body;
@@ -711,7 +1174,7 @@ app.post('/api/careers', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/careers/:id', async (req: Request, res: Response) => {
+app.put('/api/careers/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const c = req.body;
@@ -732,7 +1195,7 @@ app.put('/api/careers/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/careers/:id', async (req: Request, res: Response) => {
+app.delete('/api/careers/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM careers WHERE id = ?', [req.params.id]);
@@ -758,7 +1221,7 @@ app.get('/api/faqs', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/faqs', async (req: Request, res: Response) => {
+app.post('/api/faqs', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const f = req.body;
@@ -777,7 +1240,7 @@ app.post('/api/faqs', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/faqs/:id', async (req: Request, res: Response) => {
+app.put('/api/faqs/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const f = req.body;
@@ -796,7 +1259,7 @@ app.put('/api/faqs/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/faqs/:id', async (req: Request, res: Response) => {
+app.delete('/api/faqs/:id', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     db.run('DELETE FROM faqs WHERE id = ?', [req.params.id]);
@@ -826,7 +1289,7 @@ app.get('/api/site-content', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/site-content/:key', async (req: Request, res: Response) => {
+app.put('/api/site-content/:key', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const key = req.params.key;
@@ -862,7 +1325,7 @@ app.post('/api/careers/apply', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/careers/applications/:id/status', async (req: Request, res: Response) => {
+app.put('/api/careers/applications/:id/status', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const db = await getDatabase();
     const { status } = req.body;
@@ -905,24 +1368,24 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       replyText = 'Our Customized Biomass Blends are tailor-formulated for Fluidized Bed (FBC/AFBC/CFBC) and Stoker boilers. We adjust silica-to-potassium ratios to maintain ash fusion temperatures above 1,280°C, preventing bed sintering and clinker formation.';
       suggestedPrompts = ['Explore FBC Boiler Blends', 'Read technical whitepaper on bed agglomeration', 'Book technical engineering consultation'];
     } else if (msgLower.includes('carbon') || msgLower.includes('foundry') || msgLower.includes('activated')) {
-      replyText = 'Richmount Exim exports over 25,000 MT annually of Coconut Charcoal Chips for cast iron automotive foundries, as well as steam-activated Powdered (PAC) and Granular (GAC) activated carbons with Iodine values up to 1,150 mg/g.';
+      replyText = 'Richmount Biofuels exports over 25,000 MT annually of Coconut Charcoal Chips for cast iron automotive foundries, as well as steam-activated Powdered (PAC) and Granular (GAC) activated carbons with Iodine values up to 1,150 mg/g.';
       suggestedPrompts = ['View Foundry Grade Carbon specs', 'View PAC Sugar/Water Refining specs', 'Download ASTM compliance certificate'];
     } else {
-      replyText = 'Thank you for reaching out to Richmount Exim (Richexim Group). Our export operations team is on standby to assist you with commercial proforma invoicing, customs tariff codes (HS Codes), container stuffing options, and bulk contract pricing. How can we direct your request?';
-      suggestedPrompts = ['Configure Proforma RFQ', 'Explore all product categories', 'Connect directly on WhatsApp +91 8105233700'];
+      replyText = 'Thank you for reaching out to Richmount Biofuels. Our export operations team is on standby to assist you with commercial proforma invoicing, customs tariff codes (HS Codes), container stuffing options, and bulk contract pricing. How can we direct your request?';
+      suggestedPrompts = ['Configure Proforma RFQ', 'Explore all product categories', 'Connect directly on WhatsApp +91 8921517645'];
     }
 
     const replyMsgId = 'msg-' + (Date.now() + 1);
     db.run(`
       INSERT INTO chat_messages (id, sender, senderName, text, timestamp, suggestedPrompts)
       VALUES (?, ?, ?, ?, ?, ?)
-    `, [replyMsgId, 'agent', 'Richexim Logistics Desk', replyText, new Date(Date.now() + 500).toISOString(), JSON.stringify(suggestedPrompts)]);
+    `, [replyMsgId, 'agent', 'Richmount Biofuels Logistics Desk', replyText, new Date(Date.now() + 500).toISOString(), JSON.stringify(suggestedPrompts)]);
 
     saveDatabaseToDisk();
 
     res.json({
       userMessage: { id: userMsgId, sender: 'user', text: message, timestamp: new Date().toISOString() },
-      agentReply: { id: replyMsgId, sender: 'agent', senderName: 'Richexim Logistics Desk', text: replyText, timestamp: new Date().toISOString(), suggestedPrompts }
+      agentReply: { id: replyMsgId, sender: 'agent', senderName: 'Richmount Biofuels Logistics Desk', text: replyText, timestamp: new Date().toISOString(), suggestedPrompts }
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -1028,7 +1491,7 @@ app.post('/api/chat/sessions', async (req: Request, res: Response) => {
 
         // Auto SLA Welcome Response
         const slaReplyId = 'msg-' + (Date.now() + 10);
-        const slaText = 'Hello ' + (customerName || '') + '! Thank you for connecting with Richmount Exim (Richexim Group). Our international trade desk has logged your inquiry for ' + (customerCompany ? customerCompany + ' ' : '') + 'and typically responds within 15 minutes during port business hours (09:00 - 18:00 IST).';
+        const slaText = 'Hello ' + (customerName || '') + '! Thank you for connecting with Richmount Biofuels. Our international trade desk has logged your inquiry for ' + (customerCompany ? customerCompany + ' ' : '') + 'and typically responds within 15 minutes during port business hours (09:00 - 18:00 IST).';
         db.run(`
           INSERT INTO chat_messages (id, sessionId, sender, senderName, senderAvatar, message, text, timestamp, read, attachments)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1036,8 +1499,8 @@ app.post('/api/chat/sessions', async (req: Request, res: Response) => {
           slaReplyId,
           sessionId,
           'system',
-          'Richmount Export Desk (Auto-SLA)',
-          'RX',
+          'Richmount Biofuels Trade Desk (Auto-SLA)',
+          'RB',
           slaText,
           slaText,
           new Date(Date.now() + 800).toISOString(),
@@ -1134,8 +1597,14 @@ app.post('/api/chat/sessions/:id/messages', async (req: Request, res: Response) 
     const msgId = 'msg-' + Date.now();
     const now = new Date().toISOString();
 
-    const cleanSender = sender === 'agent' ? 'agent' : sender === 'system' ? 'system' : 'customer';
-    const cleanAvatar = senderAvatar || (cleanSender === 'agent' ? 'RX' : cleanSender === 'system' ? 'SYS' : 'CU');
+    let cleanSender = sender === 'agent' ? 'agent' : sender === 'system' ? 'system' : 'customer';
+    if (cleanSender === 'agent' || cleanSender === 'system') {
+      const admin = await getAuthenticatedAdmin(req);
+      if (!admin) {
+        return res.status(401).json({ error: 'Administrator sign-in required to send agent messages.' });
+      }
+    }
+    const cleanAvatar = senderAvatar || (cleanSender === 'agent' ? 'RB' : cleanSender === 'system' ? 'SYS' : 'CU');
 
     db.run(`
       INSERT INTO chat_messages (id, sessionId, sender, senderName, senderAvatar, message, text, timestamp, read, attachments)
@@ -1203,6 +1672,14 @@ app.put('/api/chat/sessions/:id', async (req: Request, res: Response) => {
     const sessionId = req.params.id;
     const { status, priority, adminNotes, assignedAgent, tags, markRead } = req.body;
 
+    // Require admin auth when modifying admin-managed metadata
+    if (markRead === 'admin' || status || priority || adminNotes !== undefined || assignedAgent || tags) {
+      const admin = await getAuthenticatedAdmin(req);
+      if (!admin) {
+        return res.status(401).json({ error: 'Administrator sign-in required to update session metadata.' });
+      }
+    }
+
     if (markRead === 'admin') {
       db.run(`UPDATE chat_sessions SET unreadAdminCount = 0 WHERE id = ?`, [sessionId]);
       db.run(`UPDATE chat_messages SET read = 1 WHERE sessionId = ? AND sender = 'customer'`, [sessionId]);
@@ -1249,7 +1726,7 @@ app.put('/api/chat/sessions/:id', async (req: Request, res: Response) => {
 });
 
 // Database Management & Backup Snapshot APIs
-app.post('/api/database/backup/create', async (req: Request, res: Response) => {
+app.post('/api/database/backup/create', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     saveDatabaseToDisk();
     const buffer = getDatabaseBuffer();
@@ -1257,7 +1734,7 @@ app.post('/api/database/backup/create', async (req: Request, res: Response) => {
     if (!fs.existsSync(backupsDir)) {
       fs.mkdirSync(backupsDir, { recursive: true });
     }
-    const filename = `richexim_backup_${Date.now()}.sqlite`;
+    const filename = `richmount_biofuels_backup_${Date.now()}.sqlite`;
     const filePath = path.join(backupsDir, filename);
     fs.writeFileSync(filePath, buffer);
 
@@ -1274,22 +1751,13 @@ app.post('/api/database/backup/create', async (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/database/backup/download', async (req: Request, res: Response) => {
+app.get('/api/database/backup/download', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     saveDatabaseToDisk();
     const buffer = getDatabaseBuffer();
     res.setHeader('Content-Type', 'application/x-sqlite3');
-    res.setHeader('Content-Disposition', `attachment; filename="richexim_db_${Date.now()}.sqlite"`);
+    res.setHeader('Content-Disposition', `attachment; filename="richmount_biofuels_db_${Date.now()}.sqlite"`);
     res.send(buffer);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.get('/api/database/stats', async (req: Request, res: Response) => {
-  try {
-    const stats = getDatabaseStats();
-    res.json(stats);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -1313,7 +1781,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Richmount Exim] Server running on http://0.0.0.0:${PORT}`);
+    console.log(`[Richmount Biofuels] Server running on http://0.0.0.0:${PORT}`);
   });
 }
 

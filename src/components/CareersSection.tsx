@@ -69,7 +69,7 @@ export const CareersSection: React.FC = () => {
             <span>Join the Energy Transition</span>
           </div>
           <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#1b4d27] tracking-tight">
-            Careers at Richmount Exim
+            Careers at Richmount Biofuels
           </h2>
           <p className="text-gray-700 text-sm sm:text-base mt-2">
             Build the international clean supply chain of tomorrow. We are hiring trade specialists, chemical laboratory heads, and logistics managers across our Indian export hubs.

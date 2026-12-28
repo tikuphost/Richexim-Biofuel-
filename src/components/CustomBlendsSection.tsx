@@ -102,7 +102,7 @@ export const CustomBlendsSection: React.FC = () => {
             Customized Biomass Fuel Blends
           </h2>
           <p className="text-gray-700 text-xs sm:text-base mt-2 sm:mt-3 leading-relaxed">
-            At <strong>Richmount Exim (Richexim Group)</strong>, we engineer tailored biomass formulations calibrated to match your exact boiler grate design, feeding pneumatic systems, combustion temperatures, and local environmental emission caps.
+            At <strong>Richmount Biofuels</strong>, we engineer tailored biomass formulations calibrated to match your exact boiler grate design, feeding pneumatic systems, combustion temperatures, and local environmental emission caps.
           </p>
         </div>
 

@@ -256,7 +256,7 @@ export const KnowledgeHub: React.FC = () => {
                   {selectedArticle.content}
                 </p>
                 <p className="leading-relaxed text-gray-600">
-                  Industrial applications referenced in this study were conducted in accordance with ASTM D5865 bomb calorimetry standards and ISO 17225 solid biofuel classification guidelines. For plant engineering consultations or custom boiler fuel blending trials, contact the technical services division of Richmount Exim.
+                  Industrial applications referenced in this study were conducted in accordance with ASTM D5865 bomb calorimetry standards and ISO 17225 solid biofuel classification guidelines. For plant engineering consultations or custom boiler fuel blending trials, contact the technical services division of Richmount Biofuels.
                 </p>
               </div>
 

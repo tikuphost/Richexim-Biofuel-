@@ -93,7 +93,7 @@ export const LiveChatInbox: React.FC = () => {
     { label: 'CIF 4h Quote', text: 'Thank you for your inquiry. We can issue a formal CIF proforma quotation within 4 hours. Please confirm your discharge port.' },
     { label: 'MOQ 25 MT', text: 'Our standard Minimum Order Quantity (MOQ) is 25 MT (1x40ft FCL container). Bulk vessel charters starting at 3,000 MT are also available.' },
     { label: 'COA Lab Specs', text: 'Our accredited laboratory Certificate of Analysis (COA) containing calorific, moisture, and ash fusion assay data is available.' },
-    { label: '100% Sight LC', text: 'Richmount Exim accepts 100% sight irrevocable Letter of Credit (LC) confirmed by a prime international bank.' },
+    { label: '100% Sight LC', text: 'Richmount Biofuels accepts 100% sight irrevocable Letter of Credit (LC) confirmed by a prime international bank.' },
     { label: 'Port Transit', text: 'Vessels departing Nhava Sheva (JNPT) are operating on normal turnarounds of 3-5 days to Jebel Ali and 22 days to Rotterdam.' }
   ];
 

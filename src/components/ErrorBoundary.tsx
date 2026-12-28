@@ -26,7 +26,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[Richmount Exim Portal] Uncaught error caught by ErrorBoundary:', error, errorInfo);
+    console.error('[Richmount Biofuels Portal] Uncaught error caught by ErrorBoundary:', error, errorInfo);
     this.setState({ errorInfo });
   }
 
