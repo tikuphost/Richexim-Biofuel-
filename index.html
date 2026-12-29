@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Richmount Biofuels • Industrial Biomass &amp; Green Energy Solutions</title>
+    <meta name="description" content="Enterprise export and supply chain portal for Richmount Biofuels specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator." />
+    <meta property="og:title" content="Richmount Biofuels • Industrial Biomass &amp; Green Energy Solutions" />
+    <meta property="og:description" content="Enterprise export and supply chain portal for Richmount Biofuels specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+      // 1. Automatically redirect to trailing slash on GitHub Pages subpaths
+      // Prevents 404s when loading relative assets (./assets/...)
+      (function() {
+        var path = window.location.pathname;
+        if (path.length > 1 && !path.endsWith('/') && !path.split('/').pop().includes('.')) {
+          window.location.replace(path + '/' + window.location.search + window.location.hash);
+        }
+      })();
+
+      // 2. Single Page Apps for GitHub Pages redirect decoder
+      (function(l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search.slice(1).split('&').map(function(s) { 
+            return s.replace(/~and~/g, '&');
+          }).join('?');
+          window.history.replaceState(null, null,
+            l.pathname.slice(0, -1) + decoded + l.hash
+          );
+        }
+      }(window.location));
+    </script>
+    <script type="module" crossorigin src="./assets/app.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/app.css">
+  </head>
+  <body class="bg-[#f9fbf7] text-[#172e18]">
+    <div id="root">
+      <!-- High-fidelity branded loader shown before React hydration -->
+      <div id="portal-initial-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; background: #f9fbf7; color: #172e18; padding: 24px; text-align: center;">
+        <div style="width: 54px; height: 54px; border-radius: 16px; background: #172e18; color: #f5b342; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(23,46,24,0.2);">
+          RB
+        </div>
+        <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.02em;">RICHMOUNT BIOFUELS</h2>
+        <p style="font-size: 13px; color: #4b634d; margin: 0 0 24px 0; max-width: 380px;">Industrial Biomass &amp; Green Energy Solutions Portal</p>
+        <div style="width: 140px; height: 4px; background: #e3ede0; border-radius: 99px; overflow: hidden; position: relative;">
+          <div style="width: 40%; height: 100%; background: #2a6a35; border-radius: 99px; animation: loadingPulse 1.2s infinite ease-in-out;"></div>
+        </div>
+        <noscript>
+          <p style="margin-top: 20px; font-size: 13px; color: #c23333; font-weight: 600;">
+            JavaScript is required to operate the Richmount Biofuels trading and RFQ portal.
+          </p>
+        </noscript>
+      </div>
+      <style>
+        @keyframes loadingPulse {
+          0% { transform: translateX(-100%); }
+          50% { transform: translateX(150%); }
+          100% { transform: translateX(300%); }
+        }
+      </style>
+    </div>
+    <script>
+      (function() {
+        // 1. If GitHub Pages serves this unbuilt source index.html from branch root (main /),
+        // redirect automatically to ./docs/ where the pre-built production bundle is stored.
+        var hasRawViteEntry = !!document.querySelector('script[src="/src/main.tsx"]');
+        var host = window.location.hostname || '';
+        var isGitHubPages = host === 'github.io' || host.endsWith('.github.io');
+        if (hasRawViteEntry && isGitHubPages && window.location.pathname.indexOf('/docs/') === -1) {
+          var base = window.location.pathname.endsWith('/')
+            ? window.location.pathname
+            : window.location.pathname + '/';
+          window.location.replace(base + 'docs/' + window.location.search + window.location.hash);
+          return;
+        }
+
+        // 2. Capture any early script/module boot error before React mounts
+        var bootError = '';
+        window.addEventListener('error', function(ev) {
+          if (window.__RB_PORTAL_MOUNTED__) return;
+          if (ev && ev.message) {
+            bootError = ev.message;
+          } else if (ev && ev.target && ev.target.tagName === 'SCRIPT') {
+            bootError = 'Failed to load application script: ' + (ev.target.src || 'bundle');
+          }
+        }, true);
+
+        // 3. Self-healing boot watchdog: if stale GitHub Pages cache caused a 404 or hang,
+        // automatically perform one cache-busted reload, then offer a manual recovery button.
+        setTimeout(function() {
+          if (window.__RB_PORTAL_MOUNTED__) return;
+          try {
+            var retried = sessionStorage.getItem('rb_boot_retry');
+            if (!retried) {
+              sessionStorage.setItem('rb_boot_retry', '1');
+              var sep = window.location.search ? '&' : '?';
+              window.location.replace(
+                window.location.pathname + window.location.search + sep + 'v=' + Date.now() + window.location.hash
+              );
+              return;
+            }
+          } catch (e) {}
+
+          var loader = document.getElementById('portal-initial-loader');
+          if (loader) {
+            var notice = document.createElement('div');
+            notice.style.marginTop = '20px';
+            notice.style.maxWidth = '420px';
+            notice.style.fontSize = '13px';
+            notice.style.color = '#4b634d';
+            notice.innerHTML =
+              '<p style="margin:0 0 12px 0;color:#991b1b;font-weight:600;">' +
+              (bootError ? 'Portal could not initialize: ' + bootError.replace(/</g, '&lt;') : 'Taking longer than expected to load the latest version.') +
+              '</p>' +
+              '<button type="button" onclick="try{localStorage.clear();sessionStorage.clear();}catch(e){} window.location.replace(window.location.pathname + \'?v=\' + Date.now());" ' +
+              'style="background:#1b4d27;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:700;font-size:13px;cursor:pointer;">Clear Cache &amp; Reload</button>';
+            loader.appendChild(notice);
+          }
+        }, 4500);
+      })();
+    </script>
+  </body>
+</html>
+
