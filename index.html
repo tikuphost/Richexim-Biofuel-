@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>Richmount Biofuels • Industrial Biomass &amp; Green Energy Solutions</title>
     <meta name="description" content="Enterprise export and supply chain portal for Richmount Biofuels specializing in industrial biomass, green fuels, and activated carbon with proforma RFQ calculator." />
     <meta property="og:title" content="Richmount Biofuels • Industrial Biomass &amp; Green Energy Solutions" />
@@ -63,9 +66,9 @@
     </div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      // If GitHub Pages serves this unbuilt source index.html from branch root (main /),
-      // redirect automatically to ./docs/ where the pre-built production bundle is stored.
       (function() {
+        // 1. If GitHub Pages serves this unbuilt source index.html from branch root (main /),
+        // redirect automatically to ./docs/ where the pre-built production bundle is stored.
         var hasRawViteEntry = !!document.querySelector('script[src="/src/main.tsx"]');
         var host = window.location.hostname || '';
         var isGitHubPages = host === 'github.io' || host.endsWith('.github.io');
@@ -74,7 +77,52 @@
             ? window.location.pathname
             : window.location.pathname + '/';
           window.location.replace(base + 'docs/' + window.location.search + window.location.hash);
+          return;
         }
+
+        // 2. Capture any early script/module boot error before React mounts
+        var bootError = '';
+        window.addEventListener('error', function(ev) {
+          if (window.__RB_PORTAL_MOUNTED__) return;
+          if (ev && ev.message) {
+            bootError = ev.message;
+          } else if (ev && ev.target && ev.target.tagName === 'SCRIPT') {
+            bootError = 'Failed to load application script: ' + (ev.target.src || 'bundle');
+          }
+        }, true);
+
+        // 3. Self-healing boot watchdog: if stale GitHub Pages cache caused a 404 or hang,
+        // automatically perform one cache-busted reload, then offer a manual recovery button.
+        setTimeout(function() {
+          if (window.__RB_PORTAL_MOUNTED__) return;
+          try {
+            var retried = sessionStorage.getItem('rb_boot_retry');
+            if (!retried) {
+              sessionStorage.setItem('rb_boot_retry', '1');
+              var sep = window.location.search ? '&' : '?';
+              window.location.replace(
+                window.location.pathname + window.location.search + sep + 'v=' + Date.now() + window.location.hash
+              );
+              return;
+            }
+          } catch (e) {}
+
+          var loader = document.getElementById('portal-initial-loader');
+          if (loader) {
+            var notice = document.createElement('div');
+            notice.style.marginTop = '20px';
+            notice.style.maxWidth = '420px';
+            notice.style.fontSize = '13px';
+            notice.style.color = '#4b634d';
+            notice.innerHTML =
+              '<p style="margin:0 0 12px 0;color:#991b1b;font-weight:600;">' +
+              (bootError ? 'Portal could not initialize: ' + bootError.replace(/</g, '&lt;') : 'Taking longer than expected to load the latest version.') +
+              '</p>' +
+              '<button type="button" onclick="try{localStorage.clear();sessionStorage.clear();}catch(e){} window.location.replace(window.location.pathname + \'?v=\' + Date.now());" ' +
+              'style="background:#1b4d27;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:700;font-size:13px;cursor:pointer;">Clear Cache &amp; Reload</button>';
+            loader.appendChild(notice);
+          }
+        }, 4500);
       })();
     </script>
   </body>
